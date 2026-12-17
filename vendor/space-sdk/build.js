@@ -7,8 +7,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindPlugin from "bun-plugin-tailwind";
 
-// File ini ada di vendor/space-sdk/, root proyek dua tingkat di atasnya.
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// Root proyek diambil dari working directory saat script dijalankan.
+const ROOT = process.cwd();
 const ENTRY = join(ROOT, "client", "index.html");
 const OUTDIR = join(ROOT, "client", "dist");
 
@@ -18,6 +18,7 @@ export async function buildClient() {
     entrypoints: [ENTRY],
     outdir: OUTDIR,
     target: "browser",
+    publicPath: "/",
     minify: true,
     define: { "process.env.NODE_ENV": '"production"' },
     naming: {

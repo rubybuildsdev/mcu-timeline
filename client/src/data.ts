@@ -706,7 +706,7 @@ NODES.push(
     ],
   },
   {
-    id: "doomsday", title: "Avengers: Doomsday", year: "19 Des 2026 · 17:55 Ciplaz Garut", kind: "doomsday", thread: "doom", poster: "poster-doomsday",
+    id: "doomsday", title: "Avengers: Doomsday", year: "Desember 2026", kind: "doomsday", thread: "doom", poster: "poster-doomsday",
     hook: "Tujuan akhirnya. Bagian ini tidak men-spoiler plot filmnya — hanya premis resmi yang sudah diumumkan Marvel.",
     characters: [
       { id: "doom", note: "Victor von Doom, diperankan Robert Downey Jr. Bukan varian Tony Stark — orang yang berbeda dengan wajah yang sama." },
@@ -724,7 +724,7 @@ NODES.push(
       "Premis resmi Marvel: sekitar 14 bulan setelah Thunderbolts*, multiverse mulai runtuh. Pahlawan dari tiga semesta — Avengers, New Avengers, dan Wakanda dari Bumi utama; Fantastic Four dari Bumi mereka; X-Men dari semesta Fox — terpaksa bersatu menghadapi Doctor Doom.",
       "Modal lu dari recap ini: Doom sudah mengintai Franklin Richards dan membangunkan Wanda. Fantastic Four tiba di Bumi utama dengan kapal berlogo 4. Dua tim Avengers masih berebut nama. Monica terjebak di semesta X-Men. Hulk retak, Spider-Man terdeteksi di luar angkasa, dan gelang Shang-Chi mengirim sinyal misterius.",
     ],
-    ending: "Ending film ini sengaja tidak dibahas — itu yang lu tonton Sabtu 19 Desember 2026 jam 17:55 di Cinema XXI Ciplaz Garut. Popcorn Salt M sudah siap. Selamat menonton, Ruby.",
+    ending: "Ending film ini sengaja tidak dibahas. Selamat menonton.",
     connects: [
       { to: "thunderbolts", label: "Berawal 14 bulan setelah ini" },
       { to: "ff", label: "Doom dan Franklin" },
@@ -937,7 +937,7 @@ export const TOUR: TourStep[] = [
   },
   {
     title: "Semuanya ketemu di sini",
-    body: "Tiga Bumi, dua tim Avengers, X-Men, Fantastic Four, Wanda yang dibangunkan Doom, dan multiverse yang runtuh. Itu modal lu buat Sabtu 17:55 di Ciplaz Garut. Sekarang bebas klik node mana pun buat detailnya, atau langsung uji pemahaman lu di kuis.",
+    body: "Tiga Bumi, dua tim Avengers, X-Men, Fantastic Four, Wanda yang dibangunkan Doom, dan multiverse yang runtuh. Itu modal buat nonton Avengers: Doomsday. Sekarang bebas klik node mana pun buat detailnya, atau langsung uji pemahaman di kuis.",
     focus: "doomsday",
   },
 ];

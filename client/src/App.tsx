@@ -383,7 +383,7 @@ export function App() {
       {showWelcome && (
         <section className="rise-in scroll-thin absolute left-3 top-20 z-20 max-h-[calc(100dvh-14rem)] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0ae6] p-5 shadow-2xl backdrop-blur sm:left-5">
           <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-            Sabtu 19 Des 2026 · 17:55 · Ciplaz Garut
+            Desember 2026 · Bioskop
           </p>
           <h1 className="font-display mt-2 text-2xl font-black leading-tight">
             Semua yang terlewat, satu peta semesta.
