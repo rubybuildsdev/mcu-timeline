@@ -317,7 +317,7 @@ const SHORT_LABEL: Record<string, string> = {
   helstrom: "Helstrom",
 };
 
-function makeLabel(node: RecapNode, visited: boolean): THREE.Sprite {
+function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 600;
   canvas.height = 248;
@@ -353,6 +353,11 @@ function makeLabel(node: RecapNode, visited: boolean): THREE.Sprite {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  return tex;
+}
+
+function makeLabel(node: RecapNode, visited: boolean): THREE.Sprite {
+  const tex = makeLabelTexture(node, visited);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
   // Lebar label pas di bawah poster, tidak menabrak label tetangganya.
@@ -587,15 +592,17 @@ function cometTailTexture(): THREE.Texture {
 interface NodeGroup {
   node: RecapNode;
   group: THREE.Group;
+  // Child khusus poster/label/avatar yang billboard menghadap kamera,
+  // terpisah dari konektor energi yang tetap menempel ke aliran di world space.
+  billboard: THREE.Group;
   // Opacity dasar tiap material, supaya peredupan benang tetap proporsional.
   mats: { mat: THREE.Material & { opacity: number }; base: number }[];
   frameMat: THREE.MeshBasicMaterial;
+  defaultFrameColor: string;
+  visitedRendered: boolean;
   label: THREE.Sprite;
   labelBase: [number, number];
   baseScale: number;
-  // Posisi dasar + fase buat melayang halus di dekat aliran energi.
-  baseX: number;
-  baseY: number;
   phase: number;
   // Material shader konektor energi poster<->aliran; opacity-nya hidup di
   // uniform uOpacity, jadi peredupannya diatur terpisah di tick.
@@ -1128,11 +1135,15 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       texCache.set(keyName, tex);
-      const applyImage = (src: string) => {
+      const applyImage = (src: string, isBlob = false) => {
         const img = new Image();
         img.onload = () => {
           tex.image = img;
           tex.needsUpdate = true;
+          if (isBlob) URL.revokeObjectURL(src);
+        };
+        img.onerror = () => {
+          if (isBlob) URL.revokeObjectURL(src);
         };
         img.src = src;
       };
@@ -1141,7 +1152,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.blob();
         })
-        .then((blob) => applyImage(URL.createObjectURL(blob)))
+        .then((blob) => applyImage(URL.createObjectURL(blob), true))
         .catch(() => applyImage(url));
       return tex;
     };
@@ -1938,6 +1949,8 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     NODES.forEach((node) => {
       const group = new THREE.Group();
       group.position.copy(positions.get(node.id)!);
+      const billboard = new THREE.Group();
+      group.add(billboard);
       const big = node.kind === "doomsday";
       const w = big ? 5.4 : node.id === "loki" ? 5.6 : 4.1;
       const h = w * 1.5;
@@ -1973,20 +1986,20 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       glow.scale.set(w * 1.9, h * 1.55, 1);
       glow.position.set(0, posterY, -0.28);
       glow.renderOrder = 2;
-      group.add(glow);
+      billboard.add(glow);
 
       const frameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accent), transparent: true, opacity: 0.92 });
       const frame = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.24, h + 0.24), frameMat);
       frame.position.set(0, posterY, -0.03);
       frame.renderOrder = 5;
-      group.add(frame);
+      billboard.add(frame);
 
       const posterMat = new THREE.MeshBasicMaterial({ map: loadTex(node.poster), transparent: true });
       const poster = new THREE.Mesh(new THREE.PlaneGeometry(w, h), posterMat);
       poster.position.set(0, posterY, 0);
       poster.renderOrder = 6;
       poster.userData.nodeId = node.id;
-      group.add(poster);
+      billboard.add(poster);
       pickables.push(poster);
 
       const mats: NodeGroup["mats"] = [
@@ -2050,7 +2063,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       splash.scale.set(2.5, 1.15, 1);
       splash.position.set(0, stemStart, 0.06);
       splash.renderOrder = 7;
-      group.add(splash);
+      billboard.add(splash);
       mats.push({ mat: splashMat, base: 0.2 });
 
       // Foto karakter utama di dalam sudut poster, supaya tidak menabrak
@@ -2070,12 +2083,16 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         face.position.set(ox, oy, 0.09);
         face.renderOrder = 8;
         face.userData.nodeId = node.id;
-        group.add(ring, face);
+        billboard.add(ring, face);
         pickables.push(face);
         mats.push({ mat: ringMat, base: 0.9 }, { mat: faceMat, base: 1 });
       });
 
-      const label = makeLabel(node, false);
+      const initialVisited = stateRef.current.visited.has(node.id);
+      const label = makeLabel(node, initialVisited);
+      if (initialVisited && node.kind === "missed") {
+        frameMat.color.set("#8fbc9f");
+      }
       const labelBase: [number, number] = big ? [5.0, 2.07] : [4.1, 1.69];
       label.scale.set(labelBase[0], labelBase[1], 1);
       // Label di sisi luar poster (menjauhi garis) supaya tidak menabrak garis.
@@ -2084,7 +2101,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       // poster supaya tidak menabrak lapisan di atasnya.
       label.position.y = side * (big ? 5.5 : node.id === "ironman2" ? 3.9 : 4.85);
       label.renderOrder = 9;
-      group.add(label);
+      billboard.add(label);
       mats.push({ mat: label.material as THREE.SpriteMaterial, base: 1 });
 
       scene.add(group);
@@ -2092,13 +2109,14 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       groups.push({
         node,
         group,
+        billboard,
         mats,
         frameMat,
+        defaultFrameColor: accent,
+        visitedRendered: initialVisited,
         label,
         labelBase,
         baseScale: 1,
-        baseX: group.position.x,
-        baseY: group.position.y,
         phase: groups.length * 0.83,
         connectorMats,
       });
@@ -2139,8 +2157,14 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return hit ? ((hit.object.userData.nodeId as string) ?? null) : null;
     };
 
+    const onControlStart = () => {
+      fly = null;
+      controls.autoRotate = false;
+    };
+    controls.addEventListener("start", onControlStart);
     const onDown = (ev: PointerEvent) => {
       downAt = { x: ev.clientX, y: ev.clientY };
+      fly = null;
       controls.autoRotate = false;
     };
     const onUp = (ev: PointerEvent) => {
@@ -2262,21 +2286,19 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const focusDimmed =
           sel !== null && !isSel && !(connectedTo.get(sel)?.has(g.node.id) ?? false);
         const targetScale = isSel ? 1.18 : hoverId === g.node.id ? 1.08 : 1;
-        const s = g.group.scale.x + (targetScale - g.group.scale.x) * Math.min(1, dt * 8);
-        g.group.scale.setScalar(s);
-        // Poster tegak menghadap kamera, melayang mengikuti aliran
-        // energi seperti gambar karakter di referensi: naik-turun
-        // halus, bergeser sedikit searah aliran, dan miring sangat
-        // tipis — terasa hidup dan menyatu, timeline tetap rapih.
-        g.group.quaternion.copy(camera.quaternion);
+        const s = g.billboard.scale.x + (targetScale - g.billboard.scale.x) * Math.min(1, dt * 8);
+        g.billboard.scale.setScalar(s);
+        // Hanya child poster/label yang menghadap kamera dan melayang halus;
+        // konektor energi di parent group tetap menempel ke aliran world space.
+        g.billboard.quaternion.copy(camera.quaternion);
         if (!reduced) {
-          g.group.position.y = g.baseY + Math.sin(t * 0.55 + g.phase) * 0.16;
-          g.group.position.x = g.baseX + Math.sin(t * 0.38 + g.phase * 1.3) * 0.08;
-          g.group.rotateZ(Math.sin(t * 0.45 + g.phase) * 0.025);
+          g.billboard.position.y = Math.sin(t * 0.55 + g.phase) * 0.16;
+          g.billboard.position.x = Math.sin(t * 0.38 + g.phase * 1.3) * 0.08;
+          g.billboard.rotateZ(Math.sin(t * 0.45 + g.phase) * 0.025);
         }
-        // Label membesar adaptif saat kamera jauh supaya tetap terbaca
-        // dari tampilan penuh; mengecil lagi saat kamera mendekat.
-        const labelFactor = THREE.MathUtils.clamp(camDist / 40, 1, 1.55);
+        // Label membesar adaptif saat kamera jauh, dibatasi 1.28x supaya
+        // tidak saling bertabrakan di era padat (2024–2028).
+        const labelFactor = THREE.MathUtils.clamp(camDist / 45, 1, 1.28);
         g.label.scale.set(g.labelBase[0] * labelFactor, g.labelBase[1] * labelFactor, 1);
         const opacity = threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
         for (const { mat, base } of g.mats) {
@@ -2287,8 +2309,16 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           const uniform = mat.uniforms.uOpacity!;
           uniform.value += (opacity * base - uniform.value) * Math.min(1, dt * 6);
         }
-        if (vis.has(g.node.id) && g.node.kind === "missed") {
-          g.frameMat.color.set("#8fbc9f");
+        if (g.node.kind === "missed") {
+          const isVisited = vis.has(g.node.id);
+          if (isVisited !== g.visitedRendered) {
+            g.visitedRendered = isVisited;
+            g.frameMat.color.set(isVisited ? "#8fbc9f" : g.defaultFrameColor);
+            const labelMat = g.label.material as THREE.SpriteMaterial;
+            labelMat.map?.dispose();
+            labelMat.map = makeLabelTexture(g.node, isVisited);
+            labelMat.needsUpdate = true;
+          }
         }
       }
 
@@ -2316,17 +2346,33 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      controls.removeEventListener("start", onControlStart);
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("pointermove", onMove);
       controls.dispose();
+      const disposedTextures = new Set<THREE.Texture>();
+      const disposeMat = (m: THREE.Material) => {
+        const map = (m as { map?: THREE.Texture | null }).map;
+        if (map && !disposedTextures.has(map)) {
+          disposedTextures.add(map);
+          map.dispose();
+        }
+        m.dispose();
+      };
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
         const mat = (mesh as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else if (mat) mat.dispose();
+        if (Array.isArray(mat)) mat.forEach(disposeMat);
+        else if (mat) disposeMat(mat);
       });
+      texCache.forEach((tex) => {
+        if (!disposedTextures.has(tex)) tex.dispose();
+      });
+      texCache.clear();
+      if (!disposedTextures.has(dot)) dot.dispose();
+      if (!disposedTextures.has(cometTex)) cometTex.dispose();
       renderer.dispose();
       mount.removeChild(renderer.domElement);
       flyRef.current = null;

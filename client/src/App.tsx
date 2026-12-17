@@ -117,6 +117,7 @@ export function App() {
   const selected = selectedId ? nodeById(selectedId) : undefined;
   const showWelcome =
     !welcomeGone && progress.isSuccess && visited.size === 0 && !progress.data.tourDone && tourStep === null && !selected;
+  const bottomOffset = stripOpen ? "bottom-44" : "bottom-14";
 
   const flyTo = (id: string | null) => setFocus((f) => ({ id, nonce: f.nonce + 1 }));
 
@@ -133,6 +134,7 @@ export function App() {
 
   const goTourStep = (step: number) => {
     const clamped = Math.max(0, Math.min(step, TOUR.length - 1));
+    setLegendOpen(false);
     setTourStep(clamped);
     const s = TOUR[clamped]!;
     setActiveThread(s.thread ?? null);
@@ -381,7 +383,11 @@ export function App() {
 
       {/* Kartu sambutan */}
       {showWelcome && (
-        <section className="rise-in scroll-thin absolute left-3 top-20 z-20 max-h-[calc(100dvh-14rem)] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0ae6] p-5 shadow-2xl backdrop-blur sm:left-5">
+        <section
+          className={`rise-in scroll-thin absolute left-3 top-20 z-20 w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0ae6] p-5 shadow-2xl backdrop-blur sm:left-5 ${
+            stripOpen ? "max-h-[calc(100dvh-14rem)]" : "max-h-[calc(100dvh-8.5rem)]"
+          }`}
+        >
           <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
             Desember 2026 · Bioskop
           </p>
@@ -389,43 +395,13 @@ export function App() {
             Semua yang terlewat, satu peta semesta.
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            Sekarang seluruh MCU ada di sini dan urutannya KRONOLOGIS kejadian, bukan urutan
-            rilis, mengikuti acuan roadtodoomsday.com/timeline: Captain America: The First
-            Avenger (1943–45) paling kiri, lalu Captain Marvel (1995), Iron Man (~2010), dan
-            seterusnya sampai Brand New Day (~2028) dan Doomsday paling kanan. Kejadian di
-            waktu yang sama di semesta yang sama bukan branch: posternya ditumpuk vertikal di
-            titik waktu yang sama bertanda “kejadian barengan” — Iron Man 2, Incredible Hulk
-            dan Thor (~2011), Civil War dan Black Widow (2016), Ant-Man and the Wasp dan
-            Infinity War (2018). Film rentang panjang titiknya di kejadian utamanya: Captain
-            America di 1943–45, Eternals sesudah Falcon (2023), flashback-nya dijelaskan di
-            panel. Label tahun di poster adalah tahun kejadian di dalam cerita. Sungai energi
-            gemuk berpendar di tengah itu Sacred Timeline, posternya menempel menyatu di
-            alirannya bergantian di atas dan di bawah, membentang keluar layar di kedua ujung
-            seolah tak berujung. Branch sekarang cuma segmen lengkungan yang menyimpang lalu
-            menyambung lagi — di luar segmen itu cuma ada satu garis utama, tidak ada lagi
-            tiga garis sejajar seperti rel. X-Men mulai dari kiri sebagai semesta Fox
-            terpisah (X-Men ’97, X-Men 2000, sekuelnya, Deadpool/Logan urut di branch-nya),
-            lalu branch-nya melengkung turun menyambung di Deadpool &amp; Wolverine.
-            Fantastic Four, Spider-Man Tobey/Andrew, Friendly Neighborhood, dan Zombies juga
-            cuma segmen pendek di titik sambungnya; Loki dan What If...? cabang di luar waktu
-            di luar waktu dari titik Endgame tempat Loki kabur. Tiap poster ada badge status
-            kanonnya — Kanon MCU, Semesta lain, Di luar waktu, atau Animasi — dan penjelasan
-            beda semestanya ada di panel tiap judul. Yang sudah lu tonton ditandai hijau; {missedTotal} judul
-            yang belum, recap-nya lengkap dengan spoiler. Serial Marvel Television juga sekarang
-            lengkap: Agent Carter (1946–47) sesudah Captain America, Agents of S.H.I.E.L.D.,
-            Daredevil, Jessica Jones, Luke Cage, Iron Fist, The Defenders, dan The Punisher
-            di era 2015–2017 — semuanya resmi kanon MCU — plus Inhumans, Runaways, dan
-            Cloak &amp; Dagger berbadge Kanon Longgar, dan Helstrom di branch kecil berbadge
-            Bukan MCU. Loki sekarang benar-benar memegang semua benang: semua untaian branch
-            bermuara ke satu titik genggaman di bawah posternya yang diperbesar, seperti
-            akhir serialnya. Jarak branch dari garis utama adalah tingkat penyimpangannya, dan garis
-            merah putus-putus (red line) adalah batas incursion — branch yang menyentuhnya,
-            Fox dan Fantastic Four, yang paling rawan tabrakan antar-semesta. Di titik reset
-            ada sub-branch kecil: cabang lama Fox memudar sesudah Days of Future Past, Wade
-            mengubah masa lalunya, What If...? bercabang per episode. Jarak antar-poster juga
-            sekarang proporsional tahun kejadiannya, renggang di awal dan rapat di akhir,
-            dengan penanda era di bawah garis. Penjelasan lengkapnya ada di Menu, lalu Legenda
-            Benang. Klik poster mana pun buat membuka ceritanya.
+            Seluruh MCU tersusun kronologis dari <strong className="text-[#e5e5e5]">Captain America (1943)</strong> di
+            kiri hingga <strong className="text-[#e5e5e5]">Doomsday</strong> di kanan, lengkap dengan cabang semesta
+            lain yang digenggam Loki dan batas <strong className="text-[#fca5a5]">red line incursion</strong>.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+            Judul yang sudah ditonton ditandai hijau; {missedTotal} judul sisanya berisi recap lengkap dengan spoiler.
+            Klik poster mana pun untuk membuka detailnya, atau buka <strong className="text-[#e5e5e5]">Menu → Legenda Benang</strong> untuk panduan lengkap.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -456,7 +432,7 @@ export function App() {
       {tourStep !== null && (
         <section
           aria-label="Recap terpandu"
-          className="rise-in absolute bottom-44 left-3 z-20 w-[min(30rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur sm:left-5"
+          className={`rise-in absolute ${bottomOffset} left-3 z-20 w-[min(30rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:left-5`}
         >
           <div className="flex items-start justify-between gap-3">
             <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
@@ -527,7 +503,9 @@ export function App() {
       {legendOpen && (
         <section
           aria-label="Legenda logika benang timeline"
-          className="rise-in absolute bottom-44 left-3 z-30 w-[min(26rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur sm:left-5"
+          className={`rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-14rem)] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:left-5 ${
+            tourStep !== null ? "top-20" : bottomOffset
+          }`}
         >
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-base font-black">Cara membaca benangnya</h2>
@@ -582,9 +560,10 @@ export function App() {
         <aside
           ref={panelRef}
           aria-label={`Detail ${selected.title}`}
-          className="panel-in scroll-thin absolute inset-x-2 bottom-44 top-20 z-30 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0af5] shadow-2xl backdrop-blur sm:inset-x-auto sm:bottom-44 sm:right-4 sm:top-20 sm:w-[27rem]"
+          className={`panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-20 z-30 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0af5] shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:inset-x-auto sm:right-4 sm:top-20 sm:w-[27rem]`}
         >
           <NodePanel
+            key={selected.id}
             nodeId={selected.id}
             visited={visited.has(selected.id)}
             onClose={() => setSelectedId(null)}
@@ -681,7 +660,7 @@ const OUTSIDE_IDS = new Set(["loki", "whatif"]);
 
 function badgeLabel(node: { id: string; kind: string }, threadName: string): string {
   const base =
-    node.kind === "anchor" ? "Sudah lu tonton" : node.kind === "doomsday" ? "Tujuan akhir" : threadName;
+    node.kind === "anchor" ? "Sudah ditonton" : node.kind === "doomsday" ? "Tujuan akhir" : threadName;
   if (OUTSIDE_IDS.has(node.id)) return `${base} · di luar waktu`;
   if (CONCURRENT_IDS.has(node.id)) return `${base} · kejadian barengan, titik waktu sama`;
   return base;
@@ -880,7 +859,7 @@ function NodePanel({
         style={{ borderColor: accent + "66", background: accent + "12" }}
       >
         <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em]" style={{ color: accent }}>
-          <Sparkles size={15} /> {node.kind === "doomsday" ? "Yang perlu lu bawa ke bioskop" : "Ending + kenapa penting"}
+          <Sparkles size={15} /> {node.kind === "doomsday" ? "Yang perlu dibawa ke bioskop" : "Ending + kenapa penting"}
         </h3>
         <p className="mt-2 text-sm leading-[1.75] text-[#f5f5f5]">{node.ending}</p>
       </section>
@@ -932,6 +911,14 @@ function QuizModal({
   const [done, setDone] = useState(false);
   const q = QUIZ[idx]!;
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const pick = (i: number) => {
     if (picked !== null) return;
     setPicked(i);
@@ -976,7 +963,7 @@ function QuizModal({
             </h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[var(--dim)]">
               {score >= 7
-                ? "Udah kebayang gambar besarnya. Sabtu tinggal nonton dengan tenang, Ruby."
+                ? "Sudah kebayang gambar besarnya. Siap lanjut nonton dengan tenang."
                 : score >= 5
                   ? "Hampir nyambung semua. Buka lagi node yang tadi salah, terutama benang Doom."
                   : "Belum kebayang, tidak apa-apa. Jalan lagi recap terpandunya pelan-pelan, lalu coba kuisnya lagi."}
