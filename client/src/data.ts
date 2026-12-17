@@ -1135,3 +1135,113 @@ export function canonOf(id: string): CanonInfo {
       "Kanon MCU: kejadian di Sacred Timeline, semesta Avengers yang sama. Makanya posternya menempel langsung di garis utama, urut waktu kejadiannya.",
   };
 }
+
+
+export const SAWERIA_URL = "https://saweria.co/ruby80";
+
+export type MediaType = "movie" | "series" | "special";
+
+export interface NodeMeta {
+  mediaType: MediaType;
+  releaseYear: number;
+  releaseOrder: number;
+  imdb: number | null;
+  fastTrack: boolean;
+  optional: boolean;
+}
+
+const NODE_META: Record<string, NodeMeta> = {
+  xmen2000: { mediaType: "movie", releaseYear: 2000, releaseOrder: 1, imdb: 7.3, fastTrack: true, optional: false },
+  raimi: { mediaType: "movie", releaseYear: 2002, releaseOrder: 2, imdb: 7.5, fastTrack: false, optional: true },
+  "xmen-sequels": { mediaType: "movie", releaseYear: 2003, releaseOrder: 3, imdb: 7.6, fastTrack: false, optional: true },
+  ironman: { mediaType: "movie", releaseYear: 2008, releaseOrder: 4, imdb: 7.9, fastTrack: false, optional: false },
+  hulk2008: { mediaType: "movie", releaseYear: 2008, releaseOrder: 5, imdb: 6.6, fastTrack: false, optional: false },
+  ironman2: { mediaType: "movie", releaseYear: 2010, releaseOrder: 6, imdb: 6.9, fastTrack: false, optional: false },
+  thor1: { mediaType: "movie", releaseYear: 2011, releaseOrder: 7, imdb: 7.0, fastTrack: false, optional: false },
+  cap1: { mediaType: "movie", releaseYear: 2011, releaseOrder: 8, imdb: 6.9, fastTrack: false, optional: false },
+  avengers1: { mediaType: "movie", releaseYear: 2012, releaseOrder: 9, imdb: 8.0, fastTrack: true, optional: false },
+  ironman3: { mediaType: "movie", releaseYear: 2013, releaseOrder: 10, imdb: 7.1, fastTrack: false, optional: false },
+  agentsofshield: { mediaType: "series", releaseYear: 2013, releaseOrder: 11, imdb: 7.5, fastTrack: false, optional: true },
+  thor2: { mediaType: "movie", releaseYear: 2013, releaseOrder: 12, imdb: 6.7, fastTrack: false, optional: false },
+  cap2: { mediaType: "movie", releaseYear: 2014, releaseOrder: 13, imdb: 7.7, fastTrack: true, optional: false },
+  gotg1: { mediaType: "movie", releaseYear: 2014, releaseOrder: 14, imdb: 8.0, fastTrack: false, optional: false },
+  agentcarter: { mediaType: "series", releaseYear: 2015, releaseOrder: 15, imdb: 7.9, fastTrack: false, optional: true },
+  daredevil: { mediaType: "series", releaseYear: 2015, releaseOrder: 16, imdb: 8.6, fastTrack: false, optional: true },
+  aou: { mediaType: "movie", releaseYear: 2015, releaseOrder: 17, imdb: 7.3, fastTrack: true, optional: false },
+  antman1: { mediaType: "movie", releaseYear: 2015, releaseOrder: 18, imdb: 7.2, fastTrack: false, optional: false },
+  jessicajones: { mediaType: "series", releaseYear: 2015, releaseOrder: 19, imdb: 7.9, fastTrack: false, optional: true },
+  "deadpool-trilogy": { mediaType: "movie", releaseYear: 2016, releaseOrder: 20, imdb: 7.9, fastTrack: false, optional: true },
+  civilwar: { mediaType: "movie", releaseYear: 2016, releaseOrder: 21, imdb: 7.8, fastTrack: true, optional: false },
+  lukecage: { mediaType: "series", releaseYear: 2016, releaseOrder: 22, imdb: 7.2, fastTrack: false, optional: true },
+  strange1: { mediaType: "movie", releaseYear: 2016, releaseOrder: 23, imdb: 7.5, fastTrack: false, optional: false },
+  ironfist: { mediaType: "series", releaseYear: 2017, releaseOrder: 24, imdb: 6.4, fastTrack: false, optional: true },
+  gotg2: { mediaType: "movie", releaseYear: 2017, releaseOrder: 25, imdb: 7.6, fastTrack: false, optional: false },
+  homecoming: { mediaType: "movie", releaseYear: 2017, releaseOrder: 26, imdb: 7.4, fastTrack: false, optional: false },
+  defenders: { mediaType: "series", releaseYear: 2017, releaseOrder: 27, imdb: 7.2, fastTrack: false, optional: true },
+  inhumans: { mediaType: "series", releaseYear: 2017, releaseOrder: 28, imdb: 4.9, fastTrack: false, optional: true },
+  ragnarok: { mediaType: "movie", releaseYear: 2017, releaseOrder: 29, imdb: 7.9, fastTrack: false, optional: false },
+  punisher: { mediaType: "series", releaseYear: 2017, releaseOrder: 30, imdb: 8.4, fastTrack: false, optional: true },
+  runaways: { mediaType: "series", releaseYear: 2017, releaseOrder: 31, imdb: 6.9, fastTrack: false, optional: true },
+  blackpanther: { mediaType: "movie", releaseYear: 2018, releaseOrder: 32, imdb: 7.3, fastTrack: false, optional: false },
+  infinitywar: { mediaType: "movie", releaseYear: 2018, releaseOrder: 33, imdb: 8.4, fastTrack: true, optional: false },
+  cloakdagger: { mediaType: "series", releaseYear: 2018, releaseOrder: 34, imdb: 6.6, fastTrack: false, optional: true },
+  antwasp: { mediaType: "movie", releaseYear: 2018, releaseOrder: 35, imdb: 7.0, fastTrack: false, optional: false },
+  captainmarvel: { mediaType: "movie", releaseYear: 2019, releaseOrder: 36, imdb: 6.8, fastTrack: false, optional: false },
+  endgame: { mediaType: "movie", releaseYear: 2019, releaseOrder: 37, imdb: 8.4, fastTrack: true, optional: false },
+  farfromhome: { mediaType: "movie", releaseYear: 2019, releaseOrder: 38, imdb: 7.4, fastTrack: false, optional: false },
+  helstrom: { mediaType: "series", releaseYear: 2020, releaseOrder: 39, imdb: 6.7, fastTrack: false, optional: true },
+  wandavision: { mediaType: "series", releaseYear: 2021, releaseOrder: 40, imdb: 7.9, fastTrack: true, optional: false },
+  falcon: { mediaType: "series", releaseYear: 2021, releaseOrder: 41, imdb: 7.1, fastTrack: true, optional: false },
+  loki: { mediaType: "series", releaseYear: 2021, releaseOrder: 42, imdb: 8.2, fastTrack: true, optional: false },
+  blackwidow: { mediaType: "movie", releaseYear: 2021, releaseOrder: 43, imdb: 6.6, fastTrack: false, optional: false },
+  whatif: { mediaType: "series", releaseYear: 2021, releaseOrder: 44, imdb: 7.4, fastTrack: false, optional: true },
+  shangchi: { mediaType: "movie", releaseYear: 2021, releaseOrder: 45, imdb: 7.4, fastTrack: true, optional: false },
+  eternals: { mediaType: "movie", releaseYear: 2021, releaseOrder: 46, imdb: 6.3, fastTrack: true, optional: false },
+  hawkeye: { mediaType: "series", releaseYear: 2021, releaseOrder: 47, imdb: 7.5, fastTrack: false, optional: true },
+  nowayhome: { mediaType: "movie", releaseYear: 2021, releaseOrder: 48, imdb: 8.2, fastTrack: true, optional: false },
+  moonknight: { mediaType: "series", releaseYear: 2022, releaseOrder: 49, imdb: 7.3, fastTrack: false, optional: true },
+  strange2: { mediaType: "movie", releaseYear: 2022, releaseOrder: 50, imdb: 6.9, fastTrack: true, optional: false },
+  msmarvel: { mediaType: "series", releaseYear: 2022, releaseOrder: 51, imdb: 6.2, fastTrack: false, optional: true },
+  thor4: { mediaType: "movie", releaseYear: 2022, releaseOrder: 52, imdb: 6.2, fastTrack: false, optional: false },
+  groot: { mediaType: "series", releaseYear: 2022, releaseOrder: 53, imdb: 6.7, fastTrack: false, optional: true },
+  shehulk: { mediaType: "series", releaseYear: 2022, releaseOrder: 54, imdb: 5.3, fastTrack: false, optional: true },
+  werewolf: { mediaType: "special", releaseYear: 2022, releaseOrder: 55, imdb: 7.2, fastTrack: false, optional: true },
+  wakanda: { mediaType: "movie", releaseYear: 2022, releaseOrder: 56, imdb: 6.7, fastTrack: true, optional: false },
+  holiday: { mediaType: "special", releaseYear: 2022, releaseOrder: 57, imdb: 6.9, fastTrack: false, optional: true },
+  quantumania: { mediaType: "movie", releaseYear: 2023, releaseOrder: 58, imdb: 6.0, fastTrack: true, optional: false },
+  gotg3: { mediaType: "movie", releaseYear: 2023, releaseOrder: 59, imdb: 7.9, fastTrack: false, optional: false },
+  secretinvasion: { mediaType: "series", releaseYear: 2023, releaseOrder: 60, imdb: 5.9, fastTrack: false, optional: true },
+  marvels: { mediaType: "movie", releaseYear: 2023, releaseOrder: 61, imdb: 5.5, fastTrack: true, optional: false },
+  echo: { mediaType: "series", releaseYear: 2024, releaseOrder: 62, imdb: 6.0, fastTrack: false, optional: true },
+  xmen97: { mediaType: "series", releaseYear: 2024, releaseOrder: 63, imdb: 8.8, fastTrack: false, optional: true },
+  dpw: { mediaType: "movie", releaseYear: 2024, releaseOrder: 64, imdb: 7.6, fastTrack: true, optional: false },
+  agatha: { mediaType: "series", releaseYear: 2024, releaseOrder: 65, imdb: 7.2, fastTrack: true, optional: false },
+  yfnspidey: { mediaType: "series", releaseYear: 2025, releaseOrder: 66, imdb: 7.5, fastTrack: false, optional: true },
+  bnw: { mediaType: "movie", releaseYear: 2025, releaseOrder: 67, imdb: 5.9, fastTrack: true, optional: false },
+  bornagain: { mediaType: "series", releaseYear: 2025, releaseOrder: 68, imdb: 8.1, fastTrack: false, optional: true },
+  thunderbolts: { mediaType: "movie", releaseYear: 2025, releaseOrder: 69, imdb: 7.5, fastTrack: true, optional: false },
+  ironheart: { mediaType: "series", releaseYear: 2025, releaseOrder: 70, imdb: 6.1, fastTrack: false, optional: true },
+  ff: { mediaType: "movie", releaseYear: 2025, releaseOrder: 71, imdb: 7.6, fastTrack: true, optional: false },
+  eyeswakanda: { mediaType: "series", releaseYear: 2025, releaseOrder: 72, imdb: 6.8, fastTrack: false, optional: true },
+  zombies: { mediaType: "series", releaseYear: 2025, releaseOrder: 73, imdb: 7.1, fastTrack: false, optional: true },
+  wonderman: { mediaType: "series", releaseYear: 2026, releaseOrder: 74, imdb: 7.0, fastTrack: false, optional: true },
+  punisherkill: { mediaType: "special", releaseYear: 2026, releaseOrder: 75, imdb: 7.4, fastTrack: false, optional: true },
+  brandnewday: { mediaType: "movie", releaseYear: 2026, releaseOrder: 76, imdb: 7.8, fastTrack: true, optional: false },
+  visionquest: { mediaType: "series", releaseYear: 2026, releaseOrder: 77, imdb: 7.6, fastTrack: true, optional: false },
+  doomsday: { mediaType: "movie", releaseYear: 2026, releaseOrder: 78, imdb: null, fastTrack: true, optional: false },
+};
+
+const DEFAULT_META: NodeMeta = {
+  mediaType: "movie",
+  releaseYear: 2026,
+  releaseOrder: 999,
+  imdb: null,
+  fastTrack: false,
+  optional: false,
+};
+
+export const metaOf = (id: string): NodeMeta => NODE_META[id] ?? DEFAULT_META;
+
+export const RELEASE_ORDER: string[] = [...NODES]
+  .sort((a, b) => metaOf(a.id).releaseOrder - metaOf(b.id).releaseOrder)
+  .map((n) => n.id);

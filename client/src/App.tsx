@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Brain,
@@ -9,56 +8,162 @@ import {
   ChevronRight,
   ChevronUp,
   Clapperboard,
+  Coffee,
   Compass,
-  Download,
+  Eye,
+  EyeOff,
+  Film,
   Info,
   Link2,
   Menu,
   Play,
   RotateCcw,
+  Share2,
+  SlidersHorizontal,
   Sparkles,
+  Star,
   Trophy,
   Users,
   X,
+  Zap,
 } from "lucide-react";
-import { api } from "./api";
 import { Scene3D } from "./Scene3D";
 import {
   CHARACTERS,
   NODES,
   QUIZ,
+  RELEASE_ORDER,
+  SAWERIA_URL,
   THREADS,
   TOUR,
   canonOf,
+  metaOf,
   nodeById,
   threadById,
   type ThreadId,
 } from "./data";
 import { IMG } from "./assets/index";
-import sourceZipUrl from "./assets/ruang-3d-recap-doomsday-source.zip";
+
+type OrderMode = "timeline" | "release";
+
+interface PrefsState {
+  orderMode: OrderMode;
+  showingOptional: boolean;
+  hideWatched: boolean;
+  moviesOnly: boolean;
+  fastTrack: boolean;
+  hideSpoiler: boolean;
+}
+
+interface StoredQuiz {
+  best: number | null;
+  total: number;
+}
+
+interface StoredTour {
+  step: number;
+  done: boolean;
+}
+
+const STORAGE_WATCHED = "mcu_tracker_watched_v1";
+const STORAGE_PREFS = "mcu_tracker_prefs_v1";
+const STORAGE_QUIZ = "mcu_tracker_quiz_v1";
+const STORAGE_TOUR = "mcu_tracker_tour_v1";
+const STORAGE_WELCOME = "mcu_tracker_welcome_v1";
+
+const DEFAULT_PREFS: PrefsState = {
+  orderMode: "timeline",
+  showingOptional: true,
+  hideWatched: false,
+  moviesOnly: false,
+  fastTrack: false,
+  hideSpoiler: false,
+};
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+  }
+}
 
 export function App() {
-  const queryClient = useQueryClient();
-  const progress = useQuery({ queryKey: ["progress"], queryFn: () => api.getProgress({}) });
+  const [watched, setWatched] = useState<Set<string>>(() => {
+    const list = readJson<string[]>(STORAGE_WATCHED, []);
+    return new Set(Array.isArray(list) ? list : []);
+  });
+  const [prefs, setPrefs] = useState<PrefsState>(() => ({
+    ...DEFAULT_PREFS,
+    ...readJson<Partial<PrefsState>>(STORAGE_PREFS, {}),
+  }));
+  const [quizState, setQuizState] = useState<StoredQuiz>(() =>
+    readJson<StoredQuiz>(STORAGE_QUIZ, { best: null, total: QUIZ.length }),
+  );
+  const [tourState, setTourState] = useState<StoredTour>(() =>
+    readJson<StoredTour>(STORAGE_TOUR, { step: 0, done: false }),
+  );
+  const [welcomeGone, setWelcomeGone] = useState<boolean>(() => readJson<boolean>(STORAGE_WELCOME, false));
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeThread, setActiveThread] = useState<ThreadId | null>(null);
   const [focus, setFocus] = useState<{ id: string | null; nonce: number }>({ id: null, nonce: 0 });
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<"menu" | "benang" | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const threadRef = useRef<HTMLDivElement>(null);
-  const [welcomeGone, setWelcomeGone] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<"menu" | "filter" | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [stripOpen, setStripOpen] = useState(true);
-  const [localVisited, setLocalVisited] = useState<Set<string>>(new Set());
+
+  const menuRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+  };
 
   useEffect(() => {
-    if (!openDropdown) return;
+    writeJson(STORAGE_WATCHED, Array.from(watched));
+  }, [watched]);
+
+  useEffect(() => {
+    writeJson(STORAGE_PREFS, prefs);
+  }, [prefs]);
+
+  useEffect(() => {
+    writeJson(STORAGE_QUIZ, quizState);
+  }, [quizState]);
+
+  useEffect(() => {
+    writeJson(STORAGE_TOUR, tourState);
+  }, [tourState]);
+
+  useEffect(() => {
+    writeJson(STORAGE_WELCOME, welcomeGone);
+  }, [welcomeGone]);
+
+  useEffect(() => {
+    if (!openDropdown) {
+      setConfirmReset(false);
+      return;
+    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !threadRef.current?.contains(target)) {
+      if (!menuRef.current?.contains(target) && !filterRef.current?.contains(target)) {
         setOpenDropdown(null);
       }
     };
@@ -73,60 +178,126 @@ export function App() {
     };
   }, [openDropdown]);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["progress"] });
-  const markVisited = useMutation({
-    mutationFn: (nodeId: string) => api.markVisited({ nodeId }),
-    onError: () => {},
-    onSettled: invalidate,
-  });
-  const saveTour = useMutation({
-    mutationFn: (args: { step: number; done: boolean }) => api.saveTour(args),
-    onError: () => {},
-    onSettled: invalidate,
-  });
-  const saveQuiz = useMutation({
-    mutationFn: (args: { score: number; total: number }) => api.saveQuiz(args),
-    onError: () => {},
-    onSettled: invalidate,
-  });
-  const resetAll = useMutation({
-    mutationFn: () => api.resetProgress({}),
-    onError: () => {},
-    onSuccess: () => {
-      setLocalVisited(new Set());
-      setSelectedId(null);
-      setTourStep(null);
-    },
-    onSettled: invalidate,
-  });
+  const orderedNodes = useMemo(() => {
+    if (prefs.orderMode === "timeline") return NODES;
+    const rank = new Map(RELEASE_ORDER.map((id, idx) => [id, idx]));
+    return [...NODES].sort((a, b) => (rank.get(a.id) ?? 999) - (rank.get(b.id) ?? 999));
+  }, [prefs.orderMode]);
 
-  const visited = useMemo(() => {
-    const set = new Set<string>(progress.data?.visited ?? []);
-    localVisited.forEach((v) => set.add(v));
-    return set;
-  }, [progress.data, localVisited]);
+  const scopeNodes = useMemo(() => {
+    return orderedNodes.filter((n) => {
+      const m = metaOf(n.id);
+      if (prefs.fastTrack && !m.fastTrack) return false;
+      if (!prefs.showingOptional && m.optional) return false;
+      if (prefs.moviesOnly && m.mediaType !== "movie") return false;
+      if (activeThread !== null && n.thread !== activeThread && n.kind !== "doomsday") return false;
+      return true;
+    });
+  }, [orderedNodes, prefs.fastTrack, prefs.showingOptional, prefs.moviesOnly, activeThread]);
 
-  const missedTotal = NODES.filter((n) => n.kind === "missed").length;
-  const missedDone = NODES.filter((n) => n.kind === "missed" && visited.has(n.id)).length;
-  const activeThreadObj = activeThread ? THREADS.find((t) => t.id === activeThread) : undefined;
-  const activeThreadShort = activeThreadObj ? activeThreadObj.name.replace(/^Benang /, "") : "Semua";
-  const activeThreadNum = activeThreadObj ? THREADS.indexOf(activeThreadObj) + 1 : null;
+  const visibleNodes = useMemo(() => {
+    if (!prefs.hideWatched) return scopeNodes;
+    return scopeNodes.filter((n) => !watched.has(n.id));
+  }, [scopeNodes, prefs.hideWatched, watched]);
+
+  const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
+
+  const watchedInScope = useMemo(
+    () => scopeNodes.filter((n) => watched.has(n.id)).length,
+    [scopeNodes, watched],
+  );
+
+  const imdbStats = useMemo(() => {
+    const scopeRatings = scopeNodes
+      .map((n) => metaOf(n.id).imdb)
+      .filter((r): r is number => r !== null);
+    const watchedRatings = scopeNodes
+      .filter((n) => watched.has(n.id))
+      .map((n) => metaOf(n.id).imdb)
+      .filter((r): r is number => r !== null);
+    const avg = (arr: number[]) =>
+      arr.length ? arr.reduce((sum, v) => sum + v, 0) / arr.length : null;
+    return {
+      overall: avg(scopeRatings),
+      watchedAvg: avg(watchedRatings),
+      ratedCount: scopeRatings.length,
+    };
+  }, [scopeNodes, watched]);
+
+  const activeFilterCount =
+    (!prefs.showingOptional ? 1 : 0) +
+    (prefs.hideWatched ? 1 : 0) +
+    (prefs.moviesOnly ? 1 : 0) +
+    (prefs.fastTrack ? 1 : 0) +
+    (prefs.hideSpoiler ? 1 : 0) +
+    (activeThread !== null ? 1 : 0);
+
+  const togglePref = (key: keyof Omit<PrefsState, "orderMode">) => {
+    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const toggleWatched = (id: string) => {
+    setWatched((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleResetAll = () => {
+    setWatched(new Set());
+    setPrefs(DEFAULT_PREFS);
+    setActiveThread(null);
+    setQuizState({ best: null, total: QUIZ.length });
+    setTourState({ step: 0, done: false });
+    setSelectedId(null);
+    setTourStep(null);
+    setConfirmReset(false);
+    setOpenDropdown(null);
+    showToast("Semua progress dan filter direset.");
+  };
+
+  const handleShare = async () => {
+    const shareUrl = window.location.origin + window.location.pathname;
+    const imdbLabel = imdbStats.overall ? ` (rata-rata IMDb ${imdbStats.overall.toFixed(1)})` : "";
+    const shareText =
+      watched.size > 0
+        ? `Progress MCU aku: ${watched.size}/${NODES.length} judul sudah ditonton menuju Avengers: Doomsday${imdbLabel}. Cek peta timeline 3D-nya di sini:`
+        : "Jelajahi peta timeline 3D MCU bergaya Loki menuju Avengers: Doomsday, lengkap dengan tracker tontonan dan rating IMDb:";
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: "MCU Timeline 3D · Fanmade Tracker",
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      }
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      showToast("Tautan website disalin ke clipboard!");
+    } catch {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Tautan website disalin!");
+      } catch {
+        showToast("Salin URL langsung dari address bar browser.");
+      }
+    }
+  };
+
   const dropdownItemClass =
     "font-display flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-white/90 transition hover:bg-white/[0.08]";
   const selected = selectedId ? nodeById(selectedId) : undefined;
   const showWelcome =
-    !welcomeGone && progress.isSuccess && visited.size === 0 && !progress.data.tourDone && tourStep === null && !selected;
-  const bottomOffset = stripOpen ? "bottom-[8.75rem]" : "bottom-12";
+    !welcomeGone && watched.size === 0 && !tourState.done && tourStep === null && !selected;
+  const bottomOffset = stripOpen ? "bottom-[9.4rem]" : "bottom-12";
 
   const flyTo = (id: string | null) => setFocus((f) => ({ id, nonce: f.nonce + 1 }));
 
   const selectNode = (id: string, fly = true) => {
     setSelectedId(id);
     setWelcomeGone(true);
-    if (!visited.has(id)) {
-      setLocalVisited((prev) => new Set(prev).add(id));
-      markVisited.mutate(id);
-    }
     if (fly) flyTo(id);
     requestAnimationFrame(() => panelRef.current?.scrollTo({ top: 0 }));
   };
@@ -134,27 +305,24 @@ export function App() {
   const goTourStep = (step: number) => {
     const clamped = Math.max(0, Math.min(step, TOUR.length - 1));
     setLegendOpen(false);
+    setPrefs((prev) => ({ ...prev, orderMode: "timeline" }));
     setTourStep(clamped);
     const s = TOUR[clamped]!;
     setActiveThread(s.thread ?? null);
     if (s.focus) {
       setSelectedId(s.focus);
-      if (!visited.has(s.focus)) {
-        setLocalVisited((prev) => new Set(prev).add(s.focus!));
-        markVisited.mutate(s.focus);
-      }
       flyTo(s.focus);
     } else {
       setSelectedId(null);
       flyTo(null);
     }
-    saveTour.mutate({ step: clamped, done: false });
+    setTourState({ step: clamped, done: false });
   };
 
   const endTour = (done: boolean) => {
     setTourStep(null);
     setActiveThread(null);
-    saveTour.mutate({ step: done ? TOUR.length - 1 : (tourStep ?? 0), done });
+    setTourState({ step: done ? TOUR.length - 1 : (tourStep ?? 0), done });
     if (done) flyTo("doomsday");
   };
 
@@ -162,15 +330,24 @@ export function App() {
     <div className="relative h-dvh w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]">
       <Scene3D
         selectedId={selectedId}
-        visited={visited}
+        watched={watched}
+        visibleIds={visibleIds}
+        orderMode={prefs.orderMode}
         activeThread={activeThread}
         focus={focus}
         onSelect={(id) => selectNode(id)}
+        onToggleWatched={(id) => {
+          toggleWatched(id);
+          const n = nodeById(id);
+          if (n) {
+            showToast(watched.has(id) ? `Batal tandai ${n.title}` : `Ditandai sudah ditonton: ${n.title}`);
+          }
+        }}
       />
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-safe sm:px-5">
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="pointer-events-auto flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
             <div ref={menuRef} className="relative">
               <button
                 type="button"
@@ -178,7 +355,7 @@ export function App() {
                 aria-haspopup="menu"
                 aria-expanded={openDropdown === "menu"}
                 onClick={() => setOpenDropdown(openDropdown === "menu" ? null : "menu")}
-                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08]"
+                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08]"
               >
                 <Menu size={14} className="text-[var(--accent)]" /> Menu
                 <ChevronDown
@@ -190,28 +367,24 @@ export function App() {
                 <div
                   role="menu"
                   aria-label="Menu utama"
-                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
+                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
                 >
                   <button
                     type="button"
                     role="menuitem"
-                    aria-label={progress.data && progress.data.tourStep > 0 && !progress.data.tourDone ? "Lanjut Recap Terpandu" : "Mulai Recap Terpandu"}
                     onClick={() => {
                       setOpenDropdown(null);
                       setWelcomeGone(true);
-                      goTourStep(progress.data && !progress.data.tourDone ? progress.data.tourStep : 0);
+                      goTourStep(!tourState.done ? tourState.step : 0);
                     }}
                     className={dropdownItemClass}
                   >
                     <Play size={14} className="shrink-0 text-[var(--accent)]" />
-                    {progress.data && progress.data.tourStep > 0 && !progress.data.tourDone
-                      ? "Lanjut Recap Terpandu"
-                      : "Recap Terpandu"}
+                    {tourState.step > 0 && !tourState.done ? "Lanjut Recap Terpandu" : "Recap Terpandu"}
                   </button>
                   <button
                     type="button"
                     role="menuitem"
-                    aria-label="Kuis Cek Paham"
                     onClick={() => {
                       setOpenDropdown(null);
                       setQuizOpen(true);
@@ -220,16 +393,15 @@ export function App() {
                   >
                     <Brain size={14} className="shrink-0 text-[var(--dim)]" />
                     Kuis Cek Paham
-                    {progress.data?.quizBest !== null && progress.data?.quizBest !== undefined && (
+                    {quizState.best !== null && (
                       <span className="ml-auto rounded-full bg-[#8fbc9f24] px-2 py-0.5 text-[10px] font-bold text-[#8fbc9f]">
-                        {progress.data.quizBest}/{progress.data.quizTotal}
+                        {quizState.best}/{quizState.total}
                       </span>
                     )}
                   </button>
                   <button
                     type="button"
                     role="menuitem"
-                    aria-label="Kembali ke tampilan peta penuh"
                     onClick={() => {
                       setOpenDropdown(null);
                       setSelectedId(null);
@@ -244,7 +416,6 @@ export function App() {
                   <button
                     type="button"
                     role="menuitem"
-                    aria-label="Legenda Benang"
                     aria-pressed={legendOpen}
                     onClick={() => {
                       setOpenDropdown(null);
@@ -256,67 +427,173 @@ export function App() {
                     Legenda Benang
                     {legendOpen && <Check size={14} className="ml-auto shrink-0 text-[#8fbc9f]" />}
                   </button>
-                  <div className="mx-2 my-1 border-t border-white/[0.08]" aria-hidden="true" />
+
+                  <div className="mx-2 my-1.5 border-t border-white/[0.08]" aria-hidden="true" />
+
+                  {!confirmReset ? (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => setConfirmReset(true)}
+                      className={dropdownItemClass}
+                    >
+                      <RotateCcw size={14} className="shrink-0 text-[#fca5a5]" />
+                      Reset Progress &amp; Filter
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 p-2">
+                      <p className="text-[11px] font-semibold text-[#fecaca]">
+                        Hapus semua centang tontonan?
+                      </p>
+                      <div className="mt-2 flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleResetAll}
+                          className="font-display flex-1 rounded-lg bg-[#ef4444] px-2.5 py-1 text-[11px] font-bold text-white transition hover:brightness-110"
+                        >
+                          Ya, Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmReset(false)}
+                          className="font-display rounded-lg border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-white/80 hover:bg-white/10"
+                        >
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <a
                     role="menuitem"
-                    aria-label="Unduh ZIP source code Ruang 3D Recap Doomsday"
-                    href={sourceZipUrl}
-                    download="ruang-3d-recap-doomsday-source.zip"
+                    href={SAWERIA_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={() => setOpenDropdown(null)}
-                    className={dropdownItemClass}
+                    className="font-display mt-1 flex w-full items-center gap-2.5 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-3 py-2 text-left text-[12.5px] font-bold text-[#fde68a] transition hover:bg-[#fbbf24]/20"
                   >
-                    <Download size={14} className="shrink-0 text-[var(--dim)]" />
-                    Unduh ZIP Source
-                    <span className="ml-auto text-[10px] font-medium text-[var(--dim)]">±11 MB</span>
+                    <Coffee size={14} className="shrink-0 text-[#fbbf24]" />
+                    Tip Jar · Saweria
+                    <span className="ml-auto text-[10px] font-semibold text-[#fde68a]/80">Traktir</span>
                   </a>
                 </div>
               )}
             </div>
 
-            <div ref={threadRef} className="relative">
+            <div
+              role="group"
+              aria-label="Urutan tampilan"
+              className="cosmic-pill flex items-center rounded-full p-0.5 text-[11px]"
+            >
               <button
                 type="button"
-                aria-label={`Filter benang, terpilih ${activeThreadObj ? activeThreadObj.name : "Semua benang"}`}
-                aria-haspopup="menu"
-                aria-expanded={openDropdown === "benang"}
-                onClick={() => setOpenDropdown(openDropdown === "benang" ? null : "benang")}
-                className="cosmic-pill font-display flex max-w-[44vw] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] sm:max-w-none"
+                aria-pressed={prefs.orderMode === "timeline"}
+                onClick={() => {
+                  setPrefs((prev) => ({ ...prev, orderMode: "timeline" }));
+                  flyTo(selectedId);
+                }}
+                className={`font-display rounded-full px-2.5 py-1 font-bold transition ${
+                  prefs.orderMode === "timeline"
+                    ? "bg-white/[0.16] text-white"
+                    : "text-white/60 hover:text-white/90"
+                }`}
               >
-                <span
-                  className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: activeThreadObj ? activeThreadObj.color : "#e5e7eb" }}
-                />
-                <span className="truncate sm:hidden">Benang: {activeThreadNum ?? "Semua"}</span>
-                <span className="hidden truncate sm:block">Benang: {activeThreadShort}</span>
-                <ChevronDown
-                  size={13}
-                  className={`shrink-0 text-white/60 transition-transform ${openDropdown === "benang" ? "rotate-180" : ""}`}
-                />
+                Timeline
               </button>
-              {openDropdown === "benang" && (
+              <button
+                type="button"
+                aria-pressed={prefs.orderMode === "release"}
+                onClick={() => {
+                  setPrefs((prev) => ({ ...prev, orderMode: "release" }));
+                  flyTo(selectedId);
+                }}
+                className={`font-display rounded-full px-2.5 py-1 font-bold transition ${
+                  prefs.orderMode === "release"
+                    ? "bg-white/[0.16] text-white"
+                    : "text-white/60 hover:text-white/90"
+                }`}
+              >
+                Rilis
+              </button>
+            </div>
+
+            <div ref={filterRef} className="relative">
+              <button
+                type="button"
+                aria-label="Filter dan tampilan"
+                aria-haspopup="menu"
+                aria-expanded={openDropdown === "filter"}
+                onClick={() => setOpenDropdown(openDropdown === "filter" ? null : "filter")}
+                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08]"
+              >
+                <SlidersHorizontal size={13} className="text-[var(--accent)]" />
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#8fbc9f] px-1 text-[10px] font-extrabold text-[#0b1510]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+              {openDropdown === "filter" && (
                 <div
                   role="menu"
-                  aria-label="Filter benang cerita"
-                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
+                  aria-label="Filter tontonan dan benang"
+                  className="cosmic-glass rise-in scroll-thin absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-6rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-2 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
                 >
+                  <p className="font-display px-2.5 pb-1.5 pt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
+                    Opsi Tracker
+                  </p>
+                  <div className="space-y-1">
+                    <FilterToggleRow
+                      icon={<Sparkles size={13} />}
+                      label="Showing optional"
+                      desc="Kanon longgar, non-MCU & animasi sampingan"
+                      checked={prefs.showingOptional}
+                      onToggle={() => togglePref("showingOptional")}
+                    />
+                    <FilterToggleRow
+                      icon={<EyeOff size={13} />}
+                      label="Hide watched"
+                      desc="Sembunyikan judul yang sudah dicentang"
+                      checked={prefs.hideWatched}
+                      onToggle={() => togglePref("hideWatched")}
+                    />
+                    <FilterToggleRow
+                      icon={<Film size={13} />}
+                      label="Movies only"
+                      desc="Hanya tampilkan film layar lebar"
+                      checked={prefs.moviesOnly}
+                      onToggle={() => togglePref("moviesOnly")}
+                    />
+                    <FilterToggleRow
+                      icon={<Zap size={13} />}
+                      label="Fast track"
+                      desc="25 judul inti langsung menuju Doomsday"
+                      checked={prefs.fastTrack}
+                      onToggle={() => togglePref("fastTrack")}
+                    />
+                    <FilterToggleRow
+                      icon={prefs.hideSpoiler ? <EyeOff size={13} /> : <Eye size={13} />}
+                      label="Hide spoiler"
+                      desc="Blur cerita & ending di panel poster"
+                      checked={prefs.hideSpoiler}
+                      onToggle={() => togglePref("hideSpoiler")}
+                    />
+                  </div>
+
+                  <div className="mx-2 my-2 border-t border-white/[0.08]" aria-hidden="true" />
+                  <p className="font-display px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
+                    Benang Cerita
+                  </p>
                   <button
                     type="button"
                     role="menuitemradio"
                     aria-checked={activeThread === null}
-                    aria-label="Semua benang"
-                    onClick={() => {
-                      setOpenDropdown(null);
-                      setActiveThread(null);
-                    }}
+                    onClick={() => setActiveThread(null)}
                     className={dropdownItemClass}
                   >
                     <span className="h-2 w-2 shrink-0 rounded-full bg-white/90" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">Semua benang</span>
-                      <span className="block truncate text-[11px] font-normal text-[var(--dim)]">
-                        Tampilkan seluruh jalur cerita
-                      </span>
-                    </span>
+                    <span className="min-w-0 flex-1 truncate">Semua benang</span>
                     {activeThread === null && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
                   </button>
                   {THREADS.map((t) => (
@@ -325,20 +602,11 @@ export function App() {
                       type="button"
                       role="menuitemradio"
                       aria-checked={activeThread === t.id}
-                      aria-label={t.name}
-                      onClick={() => {
-                        setOpenDropdown(null);
-                        setActiveThread(t.id);
-                      }}
+                      onClick={() => setActiveThread(t.id)}
                       className={dropdownItemClass}
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{t.name}</span>
-                        <span className="block truncate text-[11px] font-normal text-[var(--dim)]">
-                          {t.tagline}
-                        </span>
-                      </span>
+                      <span className="min-w-0 flex-1 truncate">{t.name}</span>
                       {activeThread === t.id && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
                     </button>
                   ))}
@@ -347,53 +615,75 @@ export function App() {
             </div>
           </div>
 
-          <div
-            className="cosmic-pill pointer-events-auto flex shrink-0 items-center gap-2 rounded-full py-1 pl-3 pr-1 text-xs"
-            aria-label={`Judul terlewat dibuka ${missedDone} dari ${missedTotal}`}
-          >
-            <span className="hidden text-[11px] text-[var(--dim)] lg:inline">Terlewat</span>
-            <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
-              {missedDone}/{missedTotal}
-            </span>
-            <span className="hidden h-1 w-14 overflow-hidden rounded-full bg-white/10 sm:block">
-              <span
-                className="block h-full rounded-full bg-[#8fbc9f] transition-all"
-                style={{ width: `${missedTotal ? (missedDone / missedTotal) * 100 : 0}%` }}
-              />
-            </span>
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div
+              className="cosmic-pill flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
+              title={
+                imdbStats.watchedAvg
+                  ? `Rata-rata IMDb tampil: ${imdbStats.overall?.toFixed(1) ?? "-"} · Sudah ditonton: ${imdbStats.watchedAvg.toFixed(1)}`
+                  : `Rata-rata IMDb dari ${imdbStats.ratedCount} judul tampil`
+              }
+            >
+              <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
+                {watchedInScope}/{scopeNodes.length}
+              </span>
+              <span className="hidden h-1 w-12 overflow-hidden rounded-full bg-white/10 md:block">
+                <span
+                  className="block h-full rounded-full bg-[#8fbc9f] transition-all"
+                  style={{ width: `${scopeNodes.length ? (watchedInScope / scopeNodes.length) * 100 : 0}%` }}
+                />
+              </span>
+              {imdbStats.overall !== null && (
+                <span className="flex items-center gap-1 border-l border-white/15 pl-2 font-display text-[11px] font-bold tabular-nums text-[#fbbf24]">
+                  <Star size={11} className="fill-[#fbbf24] text-[#fbbf24]" />
+                  {imdbStats.overall.toFixed(1)}
+                  <span className="hidden font-semibold text-white/55 sm:inline">IMDb</span>
+                </span>
+              )}
+            </div>
+
             <button
               type="button"
-              aria-label="Reset progres baca dan skor kuis"
-              title="Reset progres"
-              onClick={() => resetAll.mutate()}
-              className="rounded-full p-1 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
+              aria-label="Bagikan website MCU Timeline 3D"
+              title="Bagikan website"
+              onClick={handleShare}
+              className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08]"
             >
-              <RotateCcw size={12} />
+              <Share2 size={13} className="text-[var(--accent)]" />
+              <span className="hidden sm:inline">Share</span>
             </button>
           </div>
         </div>
       </header>
 
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="cosmic-glass rise-in pointer-events-none fixed left-1/2 top-[4.4rem] z-50 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-white/95"
+        >
+          {toast}
+        </div>
+      )}
+
       {showWelcome && (
         <section
-          className={`cosmic-glass rise-in scroll-thin absolute left-3 top-[4.25rem] z-20 w-[min(23rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 sm:left-5 ${
-            stripOpen ? "max-h-[calc(100dvh-13.5rem)]" : "max-h-[calc(100dvh-8rem)]"
+          className={`cosmic-glass rise-in scroll-thin absolute left-3 top-[4.5rem] z-20 w-[min(23.5rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 sm:left-5 ${
+            stripOpen ? "max-h-[calc(100dvh-14.5rem)]" : "max-h-[calc(100dvh-8.5rem)]"
           }`}
         >
           <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
-            Desember 2026 · Bioskop
+            Fanmade MCU Tracker · Menuju Doomsday
           </p>
-          <h1 className="font-display mt-1.5 text-[1.4rem] font-extrabold leading-tight tracking-tight">
-            Semua yang terlewat, satu peta semesta.
+          <h1 className="font-display mt-1.5 text-[1.38rem] font-extrabold leading-tight tracking-tight">
+            Lacak seluruh MCU dalam satu peta semesta 3D.
           </h1>
           <p className="mt-2 text-[13px] leading-relaxed text-[var(--dim)]">
-            Seluruh MCU tersusun kronologis dari <strong className="text-white/90">Captain America (1943)</strong> di
-            kiri hingga <strong className="text-white/90">Avengers: Doomsday</strong> di kanan, lengkap dengan cabang
-            semesta lain yang digenggam Loki dan batas <strong className="text-[#fca5a5]">red line incursion</strong>.
-          </p>
-          <p className="mt-2 text-[13px] leading-relaxed text-[var(--dim)]">
-            Judul yang sudah ditonton ditandai hijau, sementara {missedTotal} judul sisanya berisi recap lengkap. Klik
-            poster mana pun untuk membuka ringkasannya, atau buka <strong className="text-white/90">Menu → Legenda Benang</strong>.
+            Centang film atau serial yang sudah kamu tonton lewat panel poster, checkbox strip bawah, atau klik kanan di
+            poster 3D. Pindah bebas antara <strong className="text-white/90">Timeline</strong> dan{" "}
+            <strong className="text-white/90">Rilis</strong>, atau aktifkan{" "}
+            <strong className="text-white/90">Fast Track</strong> dan{" "}
+            <strong className="text-white/90">Hide Spoiler</strong> lewat tombol Filter.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -415,7 +705,7 @@ export function App() {
             </button>
           </div>
           <p className="mt-3 text-[11px] text-[var(--dim)]">
-            Seret untuk memutar peta, scroll untuk zoom. Progres tersimpan otomatis.
+            Progress tersimpan otomatis di browser kamu tanpa perlu login.
           </p>
         </section>
       )}
@@ -493,8 +783,8 @@ export function App() {
       {legendOpen && (
         <section
           aria-label="Legenda logika benang timeline"
-          className={`cosmic-glass rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-13rem)] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 transition-[bottom] duration-300 sm:left-5 ${
-            tourStep !== null ? "top-[4.25rem]" : bottomOffset
+          className={`cosmic-glass rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-13.5rem)] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 transition-[bottom] duration-300 sm:left-5 ${
+            tourStep !== null ? "top-[4.5rem]" : bottomOffset
           }`}
         >
           <div className="flex items-start justify-between gap-3">
@@ -549,10 +839,10 @@ export function App() {
               </span>
             </li>
             <li className="flex gap-2.5">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-white/50" />
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#8fbc9f]" />
               <span>
-                <strong className="text-white">Jarak tahun &amp; kejadian barengan:</strong> Posisi horizontal mengikuti
-                tahun kejadian. Poster bertumpuk vertikal di satu titik berarti terjadi di waktu yang sama.
+                <strong className="text-white">Centang cepat:</strong> Klik kanan poster 3D, klik checkbox di strip
+                bawah, atau tekan tombol di panel detail untuk menandai tontonan.
               </span>
             </li>
           </ul>
@@ -563,12 +853,14 @@ export function App() {
         <aside
           ref={panelRef}
           aria-label={`Detail ${selected.title}`}
-          className={`cosmic-glass panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-[4.25rem] z-30 flex flex-col overflow-hidden rounded-2xl transition-[bottom] duration-300 sm:inset-x-auto sm:right-5 sm:top-[4.25rem] sm:w-[26.5rem]`}
+          className={`cosmic-glass panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-[4.5rem] z-30 flex flex-col overflow-hidden rounded-2xl transition-[bottom] duration-300 sm:inset-x-auto sm:right-5 sm:top-[4.5rem] sm:w-[26.5rem]`}
         >
           <NodePanel
             key={selected.id}
             nodeId={selected.id}
-            visited={visited.has(selected.id)}
+            isWatched={watched.has(selected.id)}
+            hideSpoiler={prefs.hideSpoiler}
+            onToggleWatched={() => toggleWatched(selected.id)}
             onClose={() => setSelectedId(null)}
             onJump={(id) => selectNode(id)}
           />
@@ -580,17 +872,20 @@ export function App() {
           stripOpen ? "translate-y-0" : "translate-y-[calc(100%-2.65rem)]"
         }`}
       >
-        <div className="flex justify-end px-3 pb-1.5 sm:px-5">
+        <div className="flex items-end justify-between gap-2 px-3 pb-1.5 sm:px-5">
+          <p className="pointer-events-none select-none rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/50 backdrop-blur-md">
+            Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios
+          </p>
           <button
             type="button"
             onClick={() => setStripOpen((open) => !open)}
             aria-expanded={stripOpen}
             aria-controls="strip-poster"
             aria-label={stripOpen ? "Sembunyikan strip poster" : "Tampilkan strip poster"}
-            className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white"
+            className="cosmic-pill font-display shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white"
           >
             {stripOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-            {stripOpen ? "Sembunyikan poster" : "Tampilkan poster"}
+            {stripOpen ? `Poster (${visibleNodes.length})` : `Tampilkan (${visibleNodes.length})`}
           </button>
         </div>
         <nav
@@ -599,64 +894,141 @@ export function App() {
           aria-hidden={!stripOpen}
           className="scroll-thin flex gap-1.5 overflow-x-auto border-t border-white/[0.08] bg-[#04060ed9] px-3 pb-safe pt-2 backdrop-blur-xl"
         >
-          {NODES.map((node, i) => {
-            const isSel = node.id === selectedId;
-            const isVisited = visited.has(node.id);
-            const canon = canonOf(node.id);
-            const color =
-              node.kind === "doomsday" ? "#c8ab72" : node.kind === "anchor" ? "#8fbc9f" : threadById(node.thread).color;
-            return (
-              <button
-                key={node.id}
-                type="button"
-                onClick={() => selectNode(node.id)}
-                tabIndex={stripOpen ? 0 : -1}
-                aria-label={`${i + 1}. ${node.title}${node.kind === "anchor" ? " (sudah ditonton)" : isVisited ? " (sudah dibuka)" : ""}`}
-                className={`group relative w-[3.6rem] shrink-0 pb-1 text-left transition ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
-              >
-                <span
-                  className="relative block overflow-hidden rounded-lg border-[1.5px]"
-                  style={{
-                    borderColor: isSel
-                      ? color
-                      : isVisited || node.kind === "anchor"
-                        ? "rgba(143, 188, 159, 0.7)"
-                        : "rgba(255, 255, 255, 0.14)",
-                  }}
+          {visibleNodes.length === 0 ? (
+            <div className="flex h-[5.75rem] w-full items-center justify-center text-xs text-[var(--dim)]">
+              Semua judul di filter ini sudah selesai atau tersembunyi.
+            </div>
+          ) : (
+            visibleNodes.map((node, i) => {
+              const isSel = node.id === selectedId;
+              const isWatched = watched.has(node.id);
+              const meta = metaOf(node.id);
+              const canon = canonOf(node.id);
+              const color =
+                node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : threadById(node.thread).color;
+              return (
+                <div
+                  key={node.id}
+                  className={`group relative w-[3.85rem] shrink-0 pb-1 text-left transition ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
                 >
-                  <img
-                    src={IMG[node.poster]}
-                    alt={`Poster ${node.title}`}
-                    className="h-[4.35rem] w-full object-cover"
-                    loading="lazy"
-                  />
-                  {(isVisited || node.kind === "anchor") && (
-                    <span className="absolute right-0.5 top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#8fbc9f] text-[#0c1710]">
-                      <Check size={9} strokeWidth={3.5} />
+                  <button
+                    type="button"
+                    onClick={() => selectNode(node.id)}
+                    tabIndex={stripOpen ? 0 : -1}
+                    aria-label={`${i + 1}. ${node.title}${isWatched ? " (sudah ditonton)" : ""}`}
+                    className="block w-full text-left"
+                  >
+                    <span
+                      className="relative block overflow-hidden rounded-lg border-[1.5px]"
+                      style={{
+                        borderColor: isSel
+                          ? color
+                          : isWatched
+                            ? "rgba(143, 188, 159, 0.75)"
+                            : "rgba(255, 255, 255, 0.14)",
+                      }}
+                    >
+                      <img
+                        src={IMG[node.poster]}
+                        alt={`Poster ${node.title}`}
+                        className={`h-[4.55rem] w-full object-cover transition ${isWatched ? "brightness-90" : ""}`}
+                        loading="lazy"
+                      />
                     </span>
-                  )}
-                </span>
-                <span className="mt-1 block truncate text-[9.5px] font-semibold leading-tight text-white/85">
-                  {node.title}
-                </span>
-                <span className="flex items-center gap-1 truncate text-[9px] leading-tight text-[var(--dim)]">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: canon.color }} />
-                  <span className="truncate">{node.kind === "doomsday" ? "akhir" : node.year}</span>
-                </span>
-              </button>
-            );
-          })}
+                    <span className="mt-1 block truncate text-[9.5px] font-semibold leading-tight text-white/85">
+                      {node.title}
+                    </span>
+                    <span className="flex items-center gap-1 truncate text-[9px] leading-tight text-[var(--dim)]">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: canon.color }} />
+                      <span className="truncate">
+                        {prefs.orderMode === "release" ? meta.releaseYear : node.kind === "doomsday" ? "akhir" : node.year}
+                      </span>
+                      {meta.imdb !== null && (
+                        <span className="ml-auto shrink-0 font-semibold text-[#fbbf24]/90">
+                          {meta.imdb.toFixed(1)}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    tabIndex={stripOpen ? 0 : -1}
+                    aria-label={isWatched ? `Hapus tanda ditonton ${node.title}` : `Tandai sudah ditonton ${node.title}`}
+                    aria-pressed={isWatched}
+                    title={isWatched ? "Sudah ditonton (klik untuk batal)" : "Tandai sudah ditonton"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleWatched(node.id);
+                    }}
+                    className={`absolute right-1 top-1 flex h-4 w-4 min-h-0 items-center justify-center rounded-full border transition ${
+                      isWatched
+                        ? "border-[#8fbc9f] bg-[#8fbc9f] text-[#0c1710]"
+                        : "border-white/40 bg-black/65 text-transparent hover:border-white hover:text-white/70"
+                    }`}
+                  >
+                    <Check size={9} strokeWidth={3.5} />
+                  </button>
+                </div>
+              );
+            })
+          )}
         </nav>
       </div>
 
       {quizOpen && (
         <QuizModal
-          best={progress.data?.quizBest ?? null}
+          best={quizState.best}
           onClose={() => setQuizOpen(false)}
-          onFinish={(score, total) => saveQuiz.mutate({ score, total })}
+          onFinish={(score, total) =>
+            setQuizState((prev) => ({
+              best: prev.best === null ? score : Math.max(prev.best, score),
+              total,
+            }))
+          }
         />
       )}
     </div>
+  );
+}
+
+function FilterToggleRow({
+  icon,
+  label,
+  desc,
+  checked,
+  onToggle,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  desc: string;
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      onClick={onToggle}
+      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/[0.08]"
+    >
+      <span className={`shrink-0 ${checked ? "text-[#8fbc9f]" : "text-[var(--dim)]"}`}>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="font-display block text-[12px] font-bold text-white/95">{label}</span>
+        <span className="block truncate text-[10.5px] text-[var(--dim)]">{desc}</span>
+      </span>
+      <span
+        className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${
+          checked ? "bg-[#8fbc9f]" : "bg-white/15"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-3 w-3 rounded-full bg-[#090d16] transition-transform ${
+            checked ? "translate-x-3.5" : "translate-x-0.5"
+          }`}
+        />
+      </span>
+    </button>
   );
 }
 
@@ -666,8 +1038,7 @@ const CONCURRENT_IDS = new Set([
 const OUTSIDE_IDS = new Set(["loki", "whatif"]);
 
 function badgeLabel(node: { id: string; kind: string }, threadName: string): string {
-  const base =
-    node.kind === "anchor" ? "Sudah ditonton" : node.kind === "doomsday" ? "Tujuan akhir" : threadName;
+  const base = node.kind === "doomsday" ? "Tujuan akhir" : threadName;
   if (OUTSIDE_IDS.has(node.id)) return `${base} · di luar waktu`;
   if (CONCURRENT_IDS.has(node.id)) return `${base} · kejadian barengan`;
   return base;
@@ -701,22 +1072,31 @@ type PanelTab = "cerita" | "karakter" | "koneksi";
 
 function NodePanel({
   nodeId,
-  visited,
+  isWatched,
+  hideSpoiler,
+  onToggleWatched,
   onClose,
   onJump,
 }: {
   nodeId: string;
-  visited: boolean;
+  isWatched: boolean;
+  hideSpoiler: boolean;
+  onToggleWatched: () => void;
   onClose: () => void;
   onJump: (id: string) => void;
 }) {
   const node = nodeById(nodeId)!;
   const thread = threadById(node.thread);
   const canon = canonOf(node.id);
+  const meta = metaOf(node.id);
   const [tab, setTab] = useState<PanelTab>("cerita");
   const [openChar, setOpenChar] = useState<string | null>(null);
-  const accent = node.kind === "doomsday" ? "#c8ab72" : node.kind === "anchor" ? "#8fbc9f" : thread.color;
+  const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+
+  const isBlurred = hideSpoiler && !spoilerRevealed;
+  const accent = node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : thread.color;
   const charAndTermsCount = node.characters.length + node.terms.length;
+  const mediaLabel = meta.mediaType === "movie" ? "Film" : meta.mediaType === "special" ? "Spesial" : "Serial";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -725,7 +1105,7 @@ function NodePanel({
           <img
             src={IMG[node.poster]}
             alt={`Poster ${node.title}`}
-            className="h-[7.6rem] w-[5.15rem] shrink-0 rounded-xl border object-cover"
+            className="h-[8rem] w-[5.35rem] shrink-0 rounded-xl border object-cover"
             style={{ borderColor: accent + "99" }}
           />
           <div className="min-w-0 flex-1">
@@ -753,19 +1133,67 @@ function NodePanel({
                 <X size={17} />
               </button>
             </div>
-            <h2 className="font-display mt-1.5 text-[1.25rem] font-extrabold leading-tight tracking-tight">
+            <h2 className="font-display mt-1.5 text-[1.22rem] font-extrabold leading-tight tracking-tight">
               {node.title}
             </h2>
-            <p className="mt-1 text-xs font-semibold" style={{ color: accent }}>
-              {node.kind === "doomsday" ? node.year : `Kejadian: ${node.year}`}
-              {visited && node.kind === "missed" ? " · sudah dibuka ✓" : ""}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-semibold text-white/75">
+              <span style={{ color: accent }}>
+                {node.kind === "doomsday" ? node.year : `Timeline: ${node.year}`}
+              </span>
+              <span className="text-white/35">·</span>
+              <span>
+                {mediaLabel} {meta.releaseYear}
+              </span>
+              <span className="text-white/35">·</span>
+              <span className="inline-flex items-center gap-0.5 text-[#fbbf24]">
+                <Star size={11} className="fill-[#fbbf24] text-[#fbbf24]" />
+                {meta.imdb !== null ? meta.imdb.toFixed(1) : "TBA"}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={isWatched}
+                onClick={onToggleWatched}
+                className={`font-display inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                  isWatched
+                    ? "border-[#8fbc9f] bg-[#8fbc9f]/20 text-[#a7f3d0] hover:bg-[#8fbc9f]/30"
+                    : "border-white/20 bg-white/[0.05] text-white/85 hover:border-white/40 hover:bg-white/[0.1]"
+                }`}
+              >
+                <Check size={12} strokeWidth={3} />
+                {isWatched ? "Sudah ditonton" : "Tandai sudah ditonton"}
+              </button>
+              {meta.fastTrack && (
+                <span className="rounded-full bg-[#fbbf24]/15 px-2 py-0.5 text-[10px] font-bold text-[#fde68a]">
+                  Fast Track
+                </span>
+              )}
+              {meta.optional && (
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/65">
+                  Opsional
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
-        <p className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[13px] leading-snug text-white/90">
-          {node.hook}
-        </p>
+        <div className="relative mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
+          <p className={`text-[13px] leading-snug text-white/90 transition ${isBlurred ? "select-none blur-sm" : ""}`}>
+            {node.hook}
+          </p>
+          {isBlurred && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[2px]">
+              <button
+                type="button"
+                onClick={() => setSpoilerRevealed(true)}
+                className="font-display inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0b0f1c]/90 px-3 py-1 text-[11px] font-bold text-white transition hover:border-white/40"
+              >
+                <Eye size={12} /> Intip spoiler judul ini
+              </button>
+            </div>
+          )}
+        </div>
 
         <div
           role="tablist"
@@ -818,33 +1246,54 @@ function NodePanel({
               </div>
             )}
 
-            <section aria-label="Isi film">
-              <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
-                <Clapperboard size={14} /> Ringkasan cerita
-              </h3>
-              <div className="mt-2 space-y-2.5">
-                {node.story.map((para, i) => (
-                  <p key={i} className="text-[13.5px] leading-[1.7] text-white/85">
-                    {para}
-                  </p>
-                ))}
-              </div>
-            </section>
+            <div className="relative space-y-4">
+              <div className={`space-y-4 transition ${isBlurred ? "pointer-events-none select-none blur-md" : ""}`}>
+                <section aria-label="Isi film">
+                  <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                    <Clapperboard size={14} /> Ringkasan cerita
+                  </h3>
+                  <div className="mt-2 space-y-2.5">
+                    {node.story.map((para, i) => (
+                      <p key={i} className="text-[13.5px] leading-[1.7] text-white/85">
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+                </section>
 
-            <section
-              aria-label="Spoiler ending"
-              className="rounded-xl border p-3.5"
-              style={{ borderColor: accent + "55", background: accent + "12" }}
-            >
-              <h3
-                className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]"
-                style={{ color: accent }}
-              >
-                <Sparkles size={14} />{" "}
-                {node.kind === "doomsday" ? "Modal penting ke bioskop" : "Ending & kenapa penting"}
-              </h3>
-              <p className="mt-1.5 text-[13.5px] leading-[1.7] text-white/95">{node.ending}</p>
-            </section>
+                <section
+                  aria-label="Spoiler ending"
+                  className="rounded-xl border p-3.5"
+                  style={{ borderColor: accent + "55", background: accent + "12" }}
+                >
+                  <h3
+                    className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]"
+                    style={{ color: accent }}
+                  >
+                    <Sparkles size={14} />{" "}
+                    {node.kind === "doomsday" ? "Modal penting ke bioskop" : "Ending & kenapa penting"}
+                  </h3>
+                  <p className="mt-1.5 text-[13.5px] leading-[1.7] text-white/95">{node.ending}</p>
+                </section>
+              </div>
+
+              {isBlurred && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-black/45 p-5 text-center backdrop-blur-[2px]">
+                  <EyeOff size={24} className="text-[var(--accent)]" />
+                  <p className="font-display mt-2 text-sm font-bold text-white">Mode Hide Spoiler aktif</p>
+                  <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-[var(--dim)]">
+                    Ringkasan cerita dan ending disembunyikan agar tontonanmu tetap aman.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSpoilerRevealed(true)}
+                    className="font-display mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
+                  >
+                    <Eye size={13} /> Intip spoiler judul ini
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -879,7 +1328,9 @@ function NodePanel({
                           )}
                         </p>
                         <p className="text-[11px] text-[var(--dim)]">{ch.actor}</p>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-white/80">{nc.note}</p>
+                        <p className={`mt-1 text-[12.5px] leading-relaxed text-white/80 ${isBlurred ? "select-none blur-sm" : ""}`}>
+                          {nc.note}
+                        </p>
                         <button
                           type="button"
                           onClick={() => setOpenChar(open ? null : nc.id)}
@@ -888,7 +1339,11 @@ function NodePanel({
                         >
                           {open ? "Tutup profil" : "Profil singkat"}
                         </button>
-                        {open && <p className="mt-1 text-[12px] leading-relaxed text-[var(--dim)]">{ch.who}</p>}
+                        {open && (
+                          <p className={`mt-1 text-[12px] leading-relaxed text-[var(--dim)] ${isBlurred ? "select-none blur-sm" : ""}`}>
+                            {ch.who}
+                          </p>
+                        )}
                       </div>
                     </li>
                   );

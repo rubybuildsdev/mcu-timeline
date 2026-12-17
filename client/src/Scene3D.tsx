@@ -1,15 +1,18 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CHARACTERS, NODES, canonOf, type RecapNode, type ThreadId } from "./data";
+import { CHARACTERS, NODES, RELEASE_ORDER, canonOf, metaOf, type RecapNode, type ThreadId } from "./data";
 import { IMG } from "./assets/index";
 
 interface Props {
   selectedId: string | null;
-  visited: Set<string>;
+  watched: Set<string>;
+  visibleIds: Set<string>;
+  orderMode: "timeline" | "release";
   activeThread: ThreadId | null;
   focus: { id: string | null; nonce: number };
   onSelect: (id: string) => void;
+  onToggleWatched: (id: string) => void;
 }
 
 export const TIMELINE_Y = 0;
@@ -230,7 +233,7 @@ const SHORT_LABEL: Record<string, string> = {
   helstrom: "Helstrom",
 };
 
-function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTexture {
+function makeLabelTexture(node: RecapNode, isWatched: boolean, orderMode: "timeline" | "release"): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 600;
   canvas.height = 248;
@@ -241,6 +244,7 @@ function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTextur
   g.fill();
   g.textAlign = "center";
   const canon = canonOf(node.id);
+  const meta = metaOf(node.id);
   g.font = "800 33px Archivo, system-ui, sans-serif";
   const badgeW = g.measureText(canon.badge).width + 44;
   g.globalAlpha = 0.22;
@@ -255,9 +259,11 @@ function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTextur
   g.fillStyle = "rgba(245,245,245,0.98)";
   g.font = `800 ${title.length > 15 ? 54 : 66}px Archivo, system-ui, sans-serif`;
   g.fillText(title, 300, 142);
-  g.font = "600 40px Archivo, system-ui, sans-serif";
-  g.fillStyle = visited || node.kind === "anchor" ? "#8fbc9f" : "rgba(176,176,176,0.98)";
-  const tag = node.kind === "doomsday" ? "tujuan akhir" : visited && node.kind === "missed" ? `✓ ${node.year}` : node.year;
+  g.font = "600 35px Archivo, system-ui, sans-serif";
+  g.fillStyle = isWatched ? "#8fbc9f" : "rgba(186,192,208,0.96)";
+  const yearText = orderMode === "release" ? `Rilis ${meta.releaseYear}` : node.kind === "doomsday" ? "tujuan akhir" : node.year;
+  const ratingText = meta.imdb !== null ? ` · ★ ${meta.imdb.toFixed(1)}` : "";
+  const tag = `${isWatched ? "✓ " : ""}${yearText}${ratingText}`;
   g.fillText(tag, 300, 204);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -265,8 +271,8 @@ function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTextur
   return tex;
 }
 
-function makeLabel(node: RecapNode, visited: boolean): THREE.Sprite {
-  const tex = makeLabelTexture(node, visited);
+function makeLabel(node: RecapNode, isWatched: boolean, orderMode: "timeline" | "release"): THREE.Sprite {
+  const tex = makeLabelTexture(node, isWatched, orderMode);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(4.1, 1.69, 1);
@@ -482,10 +488,14 @@ interface NodeGroup {
   node: RecapNode;
   group: THREE.Group;
   billboard: THREE.Group;
+  connectorGroup: THREE.Group;
+  timelinePos: THREE.Vector3;
+  releasePos: THREE.Vector3;
   mats: { mat: THREE.Material & { opacity: number }; base: number }[];
   frameMat: THREE.MeshBasicMaterial;
   defaultFrameColor: string;
-  visitedRendered: boolean;
+  watchedRendered: boolean;
+  orderRendered: "timeline" | "release";
   label: THREE.Sprite;
   labelBase: [number, number];
   baseScale: number;
@@ -493,10 +503,19 @@ interface NodeGroup {
   connectorMats: { mat: THREE.ShaderMaterial; base: number }[];
 }
 
-export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: Props) {
+export function Scene3D({
+  selectedId,
+  watched,
+  visibleIds,
+  orderMode,
+  activeThread,
+  focus,
+  onSelect,
+  onToggleWatched,
+}: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ selectedId, visited, activeThread, onSelect });
-  stateRef.current = { selectedId, visited, activeThread, onSelect };
+  const stateRef = useRef({ selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched });
+  stateRef.current = { selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched };
   const flyRef = useRef<((id: string | null) => void) | null>(null);
 
   useEffect(() => {
@@ -1149,6 +1168,12 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return geo;
     };
 
+    const timelineDecor = new THREE.Group();
+    scene.add(timelineDecor);
+    const releaseDecor = new THREE.Group();
+    releaseDecor.visible = stateRef.current.orderMode === "release";
+    scene.add(releaseDecor);
+
     const addEnergyStream = (
       curve: THREE.CatmullRomCurve3,
       radius: number,
@@ -1163,8 +1188,10 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         noTaperStart?: boolean;
         focusU?: number;
         particleSpan?: [number, number];
+        target?: THREE.Object3D;
       } = {},
     ) => {
+      const container = opts.target ?? timelineDecor;
       const flowSpeed = opts.flowSpeed ?? 2.6;
       const intensity = opts.intensity ?? 1;
       const length = curve.getLength();
@@ -1191,7 +1218,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           makeEnergyMaterial(palette, layer.opacity, layer.core, flowSpeed),
         );
         mesh.renderOrder = layer.order;
-        scene.add(mesh);
+        container.add(mesh);
       }
 
       const tendrilColors = [palette.a, palette.b, palette.c, "#ffffff"];
@@ -1228,7 +1255,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           tendrilMats[bucket % tendrilMats.length]!,
         );
         mesh.renderOrder = 3;
-        scene.add(mesh);
+        container.add(mesh);
         if (depth === 0 && Math.random() < 0.12) {
           const forkAt = pts[3]!;
           const forkDir = heading
@@ -1296,7 +1323,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           tendrilMats[f % tendrilMats.length]!,
         );
         mesh.renderOrder = 4;
-        scene.add(mesh);
+        container.add(mesh);
       }
 
       const mistColors = [palette.a, palette.b, palette.c];
@@ -1317,7 +1344,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         sprite.scale.set(radius * (7 + Math.random() * 3), radius * (4 + Math.random() * 2), 1);
         sprite.position.copy(curve.getPointAt(d / length));
         sprite.renderOrder = 1;
-        scene.add(sprite);
+        container.add(sprite);
         mistSprites.push({ mat, base, phase: Math.random() * Math.PI * 2 });
       }
 
@@ -1340,7 +1367,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const offset = Math.random() * (uMax - uMin);
         sprite.position.copy(curve.getPointAt(uMin + offset));
         sprite.renderOrder = 5;
-        scene.add(sprite);
+        container.add(sprite);
         flowParticles.push({
           sprite,
           mat,
@@ -1380,6 +1407,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       noTaper: true,
       focusU: 0.5,
       particleSpan: [0.36, 0.64],
+      target: scene,
     });
 
     const curveOf = (pts: [number, number][], z = -1.25) =>
@@ -1486,7 +1514,16 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     addCrossoverBridge([[doomsdayX - 5, 19.8], [doomsdayX - 2.2, 10.4], [doomsdayX, 0.5]]);
     addCrossoverBridge([[doomsdayX - 4, -20.2], [doomsdayX - 1.6, -10.2], [doomsdayX, -0.5]]);
 
-    const addStrandLabel = (text: string, color: string, x: number, y: number, scale = 1, z = -0.6, opacity = 0.84) => {
+    const addStrandLabel = (
+      text: string,
+      color: string,
+      x: number,
+      y: number,
+      scale = 1,
+      z = -0.6,
+      opacity = 0.84,
+      target: THREE.Object3D = timelineDecor,
+    ) => {
       const canvas = document.createElement("canvas");
       canvas.width = 1100;
       canvas.height = 110;
@@ -1512,7 +1549,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       sprite.scale.set(24 * scale, 2.4 * scale, 1);
       sprite.position.set(x, y, z);
       sprite.renderOrder = 10;
-      scene.add(sprite);
+      target.add(sprite);
     };
     addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943–2028", "#ddd6fe", -182, 4.1, 0.58, 1.6);
     addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -129, 34.5, 0.66);
@@ -1567,7 +1604,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       );
       tick.computeLineDistances();
       tick.renderOrder = 1;
-      scene.add(tick);
+      timelineDecor.add(tick);
       addStrandLabel(era.label, "#c4b5fd", era.x, -RED_LINE_Y - 3.6, 0.5, -0.6, 0.55);
     }
 
@@ -1610,7 +1647,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     lokiHalo.scale.set(23, 23, 1);
     lokiHalo.position.set(lokiPos.x, lokiPos.y, -0.7);
     lokiHalo.renderOrder = 2;
-    scene.add(lokiHalo);
+    timelineDecor.add(lokiHalo);
     mistSprites.push({ mat: lokiHaloMat, base: 0.24, phase: 0 });
     const grip = { x: lokiPos.x, y: lokiPos.y - 4.3 };
     const gripStrand = (pts: [number, number][], finger = 0, z = -2.1) => {
@@ -1655,9 +1692,31 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     gripGlow.scale.set(4.8, 4.8, 1);
     gripGlow.position.set(grip.x, grip.y, -0.15);
     gripGlow.renderOrder = 7;
-    scene.add(gripGlow);
+    timelineDecor.add(gripGlow);
     mistSprites.push({ mat: gripGlowMat, base: 0.58, phase: 1.3 });
     addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#6ee7b7", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
+
+    const releasePositions = new Map<string, THREE.Vector3>();
+    const releaseSpan = 326;
+    const releaseStartX = -168;
+    const releaseCount = Math.max(RELEASE_ORDER.length - 1, 1);
+    RELEASE_ORDER.forEach((id, idx) => {
+      const rx = releaseStartX + (idx / releaseCount) * releaseSpan;
+      const side = idx % 2 === 0 ? 1 : -1;
+      releasePositions.set(id, new THREE.Vector3(rx, side * 6.3, 0));
+    });
+    addStrandLabel("URUTAN RILIS · 2000–2026", "#ddd6fe", -168, 12.8, 0.58, 1.6, 0.85, releaseDecor);
+    const seenReleaseYears = new Set<number>();
+    const milestoneYears = new Set([2000, 2008, 2012, 2016, 2019, 2021, 2023, 2025, 2026]);
+    RELEASE_ORDER.forEach((id) => {
+      const ry = metaOf(id).releaseYear;
+      if (!milestoneYears.has(ry) || seenReleaseYears.has(ry)) return;
+      seenReleaseYears.add(ry);
+      const pos = releasePositions.get(id);
+      if (pos) {
+        addStrandLabel(String(ry), "#93c5fd", pos.x, -13.4, 0.52, -0.6, 0.72, releaseDecor);
+      }
+    });
 
     const edgeMats: { from: string; to: string; mat: THREE.MeshBasicMaterial }[] = [];
     const connectedTo = new Map<string, Set<string>>();
@@ -1693,7 +1752,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     const pickables: THREE.Object3D[] = [];
     NODES.forEach((node) => {
       const group = new THREE.Group();
-      group.position.copy(positions.get(node.id)!);
+      const timelinePos = positions.get(node.id)!;
+      const releasePos = releasePositions.get(node.id) ?? timelinePos.clone();
+      group.position.copy(stateRef.current.orderMode === "release" ? releasePos : timelinePos);
       const billboard = new THREE.Group();
       group.add(billboard);
       const big = node.kind === "doomsday";
@@ -1748,6 +1809,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         { mat: glowMat, base: 0.18 },
       ];
       const connectorMats: NodeGroup["connectorMats"] = [];
+      const connectorGroup = new THREE.Group();
+      connectorGroup.visible = stateRef.current.orderMode === "timeline";
+      group.add(connectorGroup);
 
       const nodePos = positions.get(node.id)!;
       const dotPos = dotPosition(node.id);
@@ -1781,7 +1845,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           mat,
         );
         tube.renderOrder = 4;
-        group.add(tube);
+        connectorGroup.add(tube);
         connectorMats.push({ mat, base: layer.opacity });
       }
       const splashMat = new THREE.SpriteMaterial({
@@ -1820,9 +1884,10 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         mats.push({ mat: ringMat, base: 0.9 }, { mat: faceMat, base: 1 });
       });
 
-      const initialVisited = stateRef.current.visited.has(node.id);
-      const label = makeLabel(node, initialVisited);
-      if (initialVisited && node.kind === "missed") {
+      const initialWatched = stateRef.current.watched.has(node.id);
+      const initialOrder = stateRef.current.orderMode;
+      const label = makeLabel(node, initialWatched, initialOrder);
+      if (initialWatched) {
         frameMat.color.set("#8fbc9f");
       }
       const labelBase: [number, number] = big ? [5.0, 2.07] : [4.1, 1.69];
@@ -1838,10 +1903,14 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         node,
         group,
         billboard,
+        connectorGroup,
+        timelinePos,
+        releasePos,
         mats,
         frameMat,
         defaultFrameColor: accent,
-        visitedRendered: initialVisited,
+        watchedRendered: initialWatched,
+        orderRendered: initialOrder,
         label,
         labelBase,
         baseScale: 1,
@@ -1852,7 +1921,8 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
 
     let fly: { t: number; dur: number; fromP: THREE.Vector3; toP: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3 } | null = null;
     flyRef.current = (id: string | null) => {
-      const target = id ? positions.get(id) : undefined;
+      const activeMap = stateRef.current.orderMode === "release" ? releasePositions : positions;
+      const target = id ? activeMap.get(id) : undefined;
       const toT = target ? target.clone() : new THREE.Vector3(0, 0, 0);
       const toP = target
         ? target.clone().add(new THREE.Vector3(2.4, 1.2, 16))
@@ -1905,9 +1975,23 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       hoverId = pick(ev);
       renderer.domElement.style.cursor = hoverId ? "pointer" : "grab";
     };
+    const onContext = (ev: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      ray.setFromCamera(pointer, camera);
+      const hits = ray.intersectObjects(pickables, false);
+      const hit = hits[0];
+      const id = hit ? ((hit.object.userData.nodeId as string) ?? null) : null;
+      if (id) {
+        ev.preventDefault();
+        stateRef.current.onToggleWatched(id);
+      }
+    };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
     renderer.domElement.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("contextmenu", onContext);
 
     const resize = () => {
       const w = mount.clientWidth || 1;
@@ -1928,7 +2012,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       raf = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
-      const { selectedId: sel, visited: vis, activeThread: thread } = stateRef.current;
+      const { selectedId: sel, watched: wat, visibleIds: visIds, orderMode: ord, activeThread: thread } = stateRef.current;
+      timelineDecor.visible = ord === "timeline";
+      releaseDecor.visible = ord === "release";
 
       if (fly) {
         fly.t += dt / fly.dur;
@@ -1999,11 +2085,15 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       foreground.mat.opacity = 0.18 * nearFade;
 
       for (const g of groups) {
+        const targetPos = ord === "release" ? g.releasePos : g.timelinePos;
+        g.group.position.lerp(targetPos, reduced ? 1 : Math.min(1, dt * 6));
+        g.connectorGroup.visible = ord === "timeline";
         const isSel = g.node.id === sel;
+        const filteredOut = !visIds.has(g.node.id);
         const threadDimmed = thread !== null && g.node.thread !== thread && g.node.kind !== "doomsday";
         const focusDimmed =
           sel !== null && !isSel && !(connectedTo.get(sel)?.has(g.node.id) ?? false);
-        const targetScale = isSel ? 1.18 : hoverId === g.node.id ? 1.08 : 1;
+        const targetScale = isSel ? 1.18 : !filteredOut && hoverId === g.node.id ? 1.08 : 1;
         const s = g.billboard.scale.x + (targetScale - g.billboard.scale.x) * Math.min(1, dt * 8);
         g.billboard.scale.setScalar(s);
         g.billboard.quaternion.copy(camera.quaternion);
@@ -2014,7 +2104,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         }
         const labelFactor = THREE.MathUtils.clamp(camDist / 45, 1, 1.28);
         g.label.scale.set(g.labelBase[0] * labelFactor, g.labelBase[1] * labelFactor, 1);
-        const opacity = threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
+        const opacity = filteredOut ? 0.07 : threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
         for (const { mat, base } of g.mats) {
           mat.opacity += (opacity * base - mat.opacity) * Math.min(1, dt * 6);
         }
@@ -2022,16 +2112,15 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           const uniform = mat.uniforms.uOpacity!;
           uniform.value += (opacity * base - uniform.value) * Math.min(1, dt * 6);
         }
-        if (g.node.kind === "missed") {
-          const isVisited = vis.has(g.node.id);
-          if (isVisited !== g.visitedRendered) {
-            g.visitedRendered = isVisited;
-            g.frameMat.color.set(isVisited ? "#8fbc9f" : g.defaultFrameColor);
-            const labelMat = g.label.material as THREE.SpriteMaterial;
-            labelMat.map?.dispose();
-            labelMat.map = makeLabelTexture(g.node, isVisited);
-            labelMat.needsUpdate = true;
-          }
+        const isWatched = wat.has(g.node.id);
+        if (isWatched !== g.watchedRendered || ord !== g.orderRendered) {
+          g.watchedRendered = isWatched;
+          g.orderRendered = ord;
+          g.frameMat.color.set(isWatched ? "#8fbc9f" : g.defaultFrameColor);
+          const labelMat = g.label.material as THREE.SpriteMaterial;
+          labelMat.map?.dispose();
+          labelMat.map = makeLabelTexture(g.node, isWatched, ord);
+          labelMat.needsUpdate = true;
         }
       }
 
@@ -2058,6 +2147,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("pointermove", onMove);
+      renderer.domElement.removeEventListener("contextmenu", onContext);
       controls.dispose();
       const disposedTextures = new Set<THREE.Texture>();
       const disposeMat = (m: THREE.Material) => {
