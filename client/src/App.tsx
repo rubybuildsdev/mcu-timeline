@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   BookOpen,
   Brain,
   Check,
@@ -123,7 +124,9 @@ export function App() {
   const [openDropdown, setOpenDropdown] = useState<"menu" | "filter" | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [stripOpen, setStripOpen] = useState(true);
+  const [stripOpen, setStripOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
+  );
 
   const menuRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -207,23 +210,6 @@ export function App() {
     [scopeNodes, watched],
   );
 
-  const imdbStats = useMemo(() => {
-    const scopeRatings = scopeNodes
-      .map((n) => metaOf(n.id).imdb)
-      .filter((r): r is number => r !== null);
-    const watchedRatings = scopeNodes
-      .filter((n) => watched.has(n.id))
-      .map((n) => metaOf(n.id).imdb)
-      .filter((r): r is number => r !== null);
-    const avg = (arr: number[]) =>
-      arr.length ? arr.reduce((sum, v) => sum + v, 0) / arr.length : null;
-    return {
-      overall: avg(scopeRatings),
-      watchedAvg: avg(watchedRatings),
-      ratedCount: scopeRatings.length,
-    };
-  }, [scopeNodes, watched]);
-
   const activeFilterCount =
     (!prefs.showingOptional ? 1 : 0) +
     (prefs.hideWatched ? 1 : 0) +
@@ -260,10 +246,9 @@ export function App() {
 
   const handleShare = async () => {
     const shareUrl = window.location.origin + window.location.pathname;
-    const imdbLabel = imdbStats.overall ? ` (rata-rata IMDb ${imdbStats.overall.toFixed(1)})` : "";
     const shareText =
       watched.size > 0
-        ? `Progress MCU aku: ${watched.size}/${NODES.length} judul sudah ditonton menuju Avengers: Doomsday${imdbLabel}. Cek peta timeline 3D-nya di sini:`
+        ? `Progress MCU aku: ${watched.size}/${NODES.length} judul sudah ditonton menuju Avengers: Doomsday. Cek peta timeline 3D-nya di sini:`
         : "Jelajahi peta timeline 3D MCU bergaya Loki menuju Avengers: Doomsday, lengkap dengan tracker tontonan dan rating IMDb:";
     try {
       if (navigator.share) {
@@ -291,13 +276,28 @@ export function App() {
   const selected = selectedId ? nodeById(selectedId) : undefined;
   const showWelcome =
     !welcomeGone && watched.size === 0 && !tourState.done && tourStep === null && !selected;
-  const bottomOffset = stripOpen ? "bottom-[9.4rem]" : "bottom-12";
+  const bottomOffset = stripOpen ? "md:bottom-[9.4rem]" : "md:bottom-12";
+  const hasMobileSheet = openDropdown === "filter" || legendOpen || Boolean(selected);
+
+  const toggleDropdown = (target: "menu" | "filter") => {
+    setOpenDropdown((prev) => {
+      const next = prev === target ? null : target;
+      if (next !== null) {
+        setStripOpen(false);
+        if (next === "filter") setLegendOpen(false);
+      }
+      return next;
+    });
+  };
 
   const flyTo = (id: string | null) => setFocus((f) => ({ id, nonce: f.nonce + 1 }));
 
   const selectNode = (id: string, fly = true) => {
     setSelectedId(id);
     setWelcomeGone(true);
+    setOpenDropdown(null);
+    setLegendOpen(false);
+    setStripOpen(false);
     if (fly) flyTo(id);
     requestAnimationFrame(() => panelRef.current?.scrollTo({ top: 0 }));
   };
@@ -305,6 +305,8 @@ export function App() {
   const goTourStep = (step: number) => {
     const clamped = Math.max(0, Math.min(step, TOUR.length - 1));
     setLegendOpen(false);
+    setOpenDropdown(null);
+    setStripOpen(false);
     setPrefs((prev) => ({ ...prev, orderMode: "timeline" }));
     setTourStep(clamped);
     const s = TOUR[clamped]!;
@@ -345,17 +347,29 @@ export function App() {
         }}
       />
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-safe sm:px-5">
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <div ref={menuRef} className="relative">
+      {hasMobileSheet && (
+        <div
+          aria-hidden="true"
+          onClick={() => {
+            setOpenDropdown(null);
+            setLegendOpen(false);
+            setSelectedId(null);
+          }}
+          className="fixed inset-0 z-30 bg-black/55 backdrop-blur-[2px] md:hidden"
+        />
+      )}
+
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-2.5 pt-safe sm:px-5">
+        <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <div ref={menuRef} className="relative shrink-0">
               <button
                 type="button"
                 aria-label="Menu"
                 aria-haspopup="menu"
                 aria-expanded={openDropdown === "menu"}
-                onClick={() => setOpenDropdown(openDropdown === "menu" ? null : "menu")}
-                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08]"
+                onClick={() => toggleDropdown("menu")}
+                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08] sm:px-3 sm:text-xs"
               >
                 <Menu size={14} className="text-[var(--accent)]" /> Menu
                 <ChevronDown
@@ -367,8 +381,22 @@ export function App() {
                 <div
                   role="menu"
                   aria-label="Menu utama"
-                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
+                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.25rem)] rounded-2xl p-1.5"
                 >
+                  <div className="mb-1.5 rounded-xl bg-white/[0.04] px-3 py-2 md:hidden">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-display font-semibold text-white/70">Progress tontonan</span>
+                      <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
+                        {watchedInScope}/{scopeNodes.length}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <div
+                        className="h-full rounded-full bg-[#8fbc9f] transition-all"
+                        style={{ width: `${scopeNodes.length ? (watchedInScope / scopeNodes.length) * 100 : 0}%` }}
+                      />
+                    </div>
+                  </div>
                   <button
                     type="button"
                     role="menuitem"
@@ -419,7 +447,14 @@ export function App() {
                     aria-pressed={legendOpen}
                     onClick={() => {
                       setOpenDropdown(null);
-                      setLegendOpen((open) => !open);
+                      setLegendOpen((open) => {
+                        const next = !open;
+                        if (next) {
+                          setStripOpen(false);
+                          setSelectedId(null);
+                        }
+                        return next;
+                      });
                     }}
                     className={dropdownItemClass}
                   >
@@ -483,7 +518,7 @@ export function App() {
             <div
               role="group"
               aria-label="Urutan tampilan"
-              className="cosmic-pill flex items-center rounded-full p-0.5 text-[11px]"
+              className="cosmic-pill flex shrink-0 items-center rounded-full p-0.5 text-[11px]"
             >
               <button
                 type="button"
@@ -492,7 +527,7 @@ export function App() {
                   setPrefs((prev) => ({ ...prev, orderMode: "timeline" }));
                   flyTo(selectedId);
                 }}
-                className={`font-display rounded-full px-2.5 py-1 font-bold transition ${
+                className={`font-display rounded-full px-2 py-1 font-bold transition sm:px-2.5 ${
                   prefs.orderMode === "timeline"
                     ? "bg-white/[0.16] text-white"
                     : "text-white/60 hover:text-white/90"
@@ -507,7 +542,7 @@ export function App() {
                   setPrefs((prev) => ({ ...prev, orderMode: "release" }));
                   flyTo(selectedId);
                 }}
-                className={`font-display rounded-full px-2.5 py-1 font-bold transition ${
+                className={`font-display rounded-full px-2 py-1 font-bold transition sm:px-2.5 ${
                   prefs.orderMode === "release"
                     ? "bg-white/[0.16] text-white"
                     : "text-white/60 hover:text-white/90"
@@ -517,14 +552,14 @@ export function App() {
               </button>
             </div>
 
-            <div ref={filterRef} className="relative">
+            <div ref={filterRef} className="relative shrink-0">
               <button
                 type="button"
                 aria-label="Filter dan tampilan"
                 aria-haspopup="menu"
                 aria-expanded={openDropdown === "filter"}
-                onClick={() => setOpenDropdown(openDropdown === "filter" ? null : "filter")}
-                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08]"
+                onClick={() => toggleDropdown("filter")}
+                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] sm:px-3 sm:text-xs"
               >
                 <SlidersHorizontal size={13} className="text-[var(--accent)]" />
                 <span>Filter</span>
@@ -538,78 +573,97 @@ export function App() {
                 <div
                   role="menu"
                   aria-label="Filter tontonan dan benang"
-                  className="cosmic-glass rise-in scroll-thin absolute left-0 top-full z-40 mt-2 max-h-[calc(100dvh-6rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl p-2 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
+                  className="cosmic-glass rise-in scroll-thin max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:mt-0 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-0 md:top-full md:z-40 md:mt-2 md:max-h-[min(25rem,calc(100dvh-7rem))] md:w-[34rem] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-3 overflow-y-auto"
                 >
-                  <p className="font-display px-2.5 pb-1.5 pt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
-                    Opsi Tracker
-                  </p>
-                  <div className="space-y-1">
-                    <FilterToggleRow
-                      icon={<Sparkles size={13} />}
-                      label="Showing optional"
-                      desc="Kanon longgar, non-MCU & animasi sampingan"
-                      checked={prefs.showingOptional}
-                      onToggle={() => togglePref("showingOptional")}
-                    />
-                    <FilterToggleRow
-                      icon={<EyeOff size={13} />}
-                      label="Hide watched"
-                      desc="Sembunyikan judul yang sudah dicentang"
-                      checked={prefs.hideWatched}
-                      onToggle={() => togglePref("hideWatched")}
-                    />
-                    <FilterToggleRow
-                      icon={<Film size={13} />}
-                      label="Movies only"
-                      desc="Hanya tampilkan film layar lebar"
-                      checked={prefs.moviesOnly}
-                      onToggle={() => togglePref("moviesOnly")}
-                    />
-                    <FilterToggleRow
-                      icon={<Zap size={13} />}
-                      label="Fast track"
-                      desc="25 judul inti langsung menuju Doomsday"
-                      checked={prefs.fastTrack}
-                      onToggle={() => togglePref("fastTrack")}
-                    />
-                    <FilterToggleRow
-                      icon={prefs.hideSpoiler ? <EyeOff size={13} /> : <Eye size={13} />}
-                      label="Hide spoiler"
-                      desc="Blur cerita & ending di panel poster"
-                      checked={prefs.hideSpoiler}
-                      onToggle={() => togglePref("hideSpoiler")}
-                    />
-                  </div>
-
-                  <div className="mx-2 my-2 border-t border-white/[0.08]" aria-hidden="true" />
-                  <p className="font-display px-2.5 pb-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
-                    Benang Cerita
-                  </p>
-                  <button
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={activeThread === null}
-                    onClick={() => setActiveThread(null)}
-                    className={dropdownItemClass}
-                  >
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-white/90" />
-                    <span className="min-w-0 flex-1 truncate">Semua benang</span>
-                    {activeThread === null && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
-                  </button>
-                  {THREADS.map((t) => (
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
+                  <div className="mb-2 flex items-center justify-between md:hidden">
+                    <p className="font-display text-sm font-extrabold text-white">Filter &amp; Tampilan</p>
                     <button
-                      key={t.id}
                       type="button"
-                      role="menuitemradio"
-                      aria-checked={activeThread === t.id}
-                      onClick={() => setActiveThread(t.id)}
-                      className={dropdownItemClass}
+                      aria-label="Tutup filter"
+                      onClick={() => setOpenDropdown(null)}
+                      className="rounded-full p-1 text-[var(--dim)] hover:bg-white/10 hover:text-white"
                     >
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
-                      <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                      {activeThread === t.id && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
+                      <X size={16} />
                     </button>
-                  ))}
+                  </div>
+                  <div className="md:grid md:grid-cols-[1.25fr_1fr] md:gap-3">
+                    <div>
+                      <p className="font-display px-2.5 pb-1.5 pt-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
+                        Opsi Tracker
+                      </p>
+                      <div className="space-y-0.5">
+                        <FilterToggleRow
+                          icon={<Sparkles size={13} />}
+                          label="Showing optional"
+                          desc="Kanon longgar, non-MCU & animasi"
+                          checked={prefs.showingOptional}
+                          onToggle={() => togglePref("showingOptional")}
+                        />
+                        <FilterToggleRow
+                          icon={<EyeOff size={13} />}
+                          label="Hide watched"
+                          desc="Sembunyikan judul yang dicentang"
+                          checked={prefs.hideWatched}
+                          onToggle={() => togglePref("hideWatched")}
+                        />
+                        <FilterToggleRow
+                          icon={<Film size={13} />}
+                          label="Movies only"
+                          desc="Hanya tampilkan film layar lebar"
+                          checked={prefs.moviesOnly}
+                          onToggle={() => togglePref("moviesOnly")}
+                        />
+                        <FilterToggleRow
+                          icon={<Zap size={13} />}
+                          label="Fast track"
+                          desc="25 judul inti menuju Doomsday"
+                          checked={prefs.fastTrack}
+                          onToggle={() => togglePref("fastTrack")}
+                        />
+                        <FilterToggleRow
+                          icon={prefs.hideSpoiler ? <EyeOff size={13} /> : <Eye size={13} />}
+                          label="Hide spoiler"
+                          desc="Blur cerita & ending di panel"
+                          checked={prefs.hideSpoiler}
+                          onToggle={() => togglePref("hideSpoiler")}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-2.5 border-t border-white/[0.08] pt-2.5 md:mt-0 md:border-l md:border-t-0 md:pl-3 md:pt-0">
+                      <p className="font-display px-2.5 pb-1.5 pt-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
+                        Benang Cerita
+                      </p>
+                      <div className="space-y-0.5">
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={activeThread === null}
+                          onClick={() => setActiveThread(null)}
+                          className={dropdownItemClass}
+                        >
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-white/90" />
+                          <span className="min-w-0 flex-1 truncate">Semua benang</span>
+                          {activeThread === null && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
+                        </button>
+                        {THREADS.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={activeThread === t.id}
+                            onClick={() => setActiveThread(t.id)}
+                            className={dropdownItemClass}
+                          >
+                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
+                            <span className="min-w-0 flex-1 truncate">{t.name}</span>
+                            {activeThread === t.id && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -617,29 +671,18 @@ export function App() {
 
           <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             <div
-              className="cosmic-pill flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
-              title={
-                imdbStats.watchedAvg
-                  ? `Rata-rata IMDb tampil: ${imdbStats.overall?.toFixed(1) ?? "-"} · Sudah ditonton: ${imdbStats.watchedAvg.toFixed(1)}`
-                  : `Rata-rata IMDb dari ${imdbStats.ratedCount} judul tampil`
-              }
+              className="cosmic-pill hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs md:flex"
+              title={`Progress tontonan: ${watchedInScope} dari ${scopeNodes.length} judul`}
             >
               <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
                 {watchedInScope}/{scopeNodes.length}
               </span>
-              <span className="hidden h-1 w-12 overflow-hidden rounded-full bg-white/10 md:block">
+              <span className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
                 <span
                   className="block h-full rounded-full bg-[#8fbc9f] transition-all"
                   style={{ width: `${scopeNodes.length ? (watchedInScope / scopeNodes.length) * 100 : 0}%` }}
                 />
               </span>
-              {imdbStats.overall !== null && (
-                <span className="flex items-center gap-1 border-l border-white/15 pl-2 font-display text-[11px] font-bold tabular-nums text-[#fbbf24]">
-                  <Star size={11} className="fill-[#fbbf24] text-[#fbbf24]" />
-                  {imdbStats.overall.toFixed(1)}
-                  <span className="hidden font-semibold text-white/55 sm:inline">IMDb</span>
-                </span>
-              )}
             </div>
 
             <button
@@ -647,7 +690,7 @@ export function App() {
               aria-label="Bagikan website MCU Timeline 3D"
               title="Bagikan website"
               onClick={handleShare}
-              className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08]"
+              className="cosmic-pill font-display flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
             >
               <Share2 size={13} className="text-[var(--accent)]" />
               <span className="hidden sm:inline">Share</span>
@@ -668,8 +711,8 @@ export function App() {
 
       {showWelcome && (
         <section
-          className={`cosmic-glass rise-in scroll-thin absolute left-3 top-[4.5rem] z-20 w-[min(23.5rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 sm:left-5 ${
-            stripOpen ? "max-h-[calc(100dvh-14.5rem)]" : "max-h-[calc(100dvh-8.5rem)]"
+          className={`cosmic-glass rise-in scroll-thin z-20 overflow-y-auto p-4 sm:p-5 max-md:fixed max-md:inset-x-3 max-md:bottom-14 max-md:max-h-[65dvh] max-md:rounded-2xl md:absolute md:left-5 md:top-[4.5rem] md:w-[23.5rem] md:rounded-2xl ${
+            stripOpen ? "md:max-h-[calc(100dvh-14.5rem)]" : "md:max-h-[calc(100dvh-8.5rem)]"
           }`}
         >
           <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
@@ -713,8 +756,9 @@ export function App() {
       {tourStep !== null && (
         <section
           aria-label="Recap terpandu"
-          className={`cosmic-glass rise-in absolute ${bottomOffset} left-3 z-20 w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-4 transition-[bottom] duration-300 sm:left-5 sm:p-5`}
+          className={`cosmic-glass rise-in z-30 transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute ${bottomOffset} md:left-5 md:w-[28rem] md:rounded-2xl md:p-5`}
         >
+          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
               Recap terpandu · {tourStep + 1}/{TOUR.length}
@@ -783,10 +827,11 @@ export function App() {
       {legendOpen && (
         <section
           aria-label="Legenda logika benang timeline"
-          className={`cosmic-glass rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-13.5rem)] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 transition-[bottom] duration-300 sm:left-5 ${
-            tourStep !== null ? "top-[4.5rem]" : bottomOffset
+          className={`cosmic-glass rise-in scroll-thin overflow-y-auto transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-5 md:z-30 md:max-h-[calc(100dvh-10rem)] md:w-[25rem] md:rounded-2xl md:p-5 ${
+            tourStep !== null ? "md:top-[4.5rem]" : bottomOffset
           }`}
         >
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-white/95">
               Cara membaca benang timeline
@@ -853,8 +898,11 @@ export function App() {
         <aside
           ref={panelRef}
           aria-label={`Detail ${selected.title}`}
-          className={`cosmic-glass panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-[4.5rem] z-30 flex flex-col overflow-hidden rounded-2xl transition-[bottom] duration-300 sm:inset-x-auto sm:right-5 sm:top-[4.5rem] sm:w-[26.5rem]`}
+          className={`cosmic-glass panel-in scroll-thin flex flex-col overflow-hidden transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[74dvh] max-md:rounded-b-none max-md:rounded-t-3xl md:absolute md:inset-x-auto md:right-5 md:top-[4.5rem] ${bottomOffset} md:z-30 md:w-[26.5rem] md:rounded-2xl`}
         >
+          <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
+            <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
+          </div>
           <NodePanel
             key={selected.id}
             nodeId={selected.id}
@@ -872,20 +920,36 @@ export function App() {
           stripOpen ? "translate-y-0" : "translate-y-[calc(100%-2.65rem)]"
         }`}
       >
-        <div className="flex items-end justify-between gap-2 px-3 pb-1.5 sm:px-5">
-          <p className="pointer-events-none select-none rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/50 backdrop-blur-md">
-            Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios
+        <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 sm:px-5">
+          <p className="pointer-events-none min-w-0 truncate select-none rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/50 backdrop-blur-md">
+            <span className="sm:hidden">Fanmade · Non-Marvel Studios</span>
+            <span className="hidden sm:inline">Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios</span>
           </p>
           <button
             type="button"
-            onClick={() => setStripOpen((open) => !open)}
+            onClick={() =>
+              setStripOpen((open) => {
+                const next = !open;
+                if (next && window.innerWidth < 768) {
+                  setOpenDropdown(null);
+                  setLegendOpen(false);
+                  setSelectedId(null);
+                }
+                return next;
+              })
+            }
             aria-expanded={stripOpen}
             aria-controls="strip-poster"
             aria-label={stripOpen ? "Sembunyikan strip poster" : "Tampilkan strip poster"}
             className="cosmic-pill font-display shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white"
           >
             {stripOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
-            {stripOpen ? `Poster (${visibleNodes.length})` : `Tampilkan (${visibleNodes.length})`}
+            <span className="md:hidden">
+              Poster · <span className="text-[#8fbc9f]">{watchedInScope}</span>/{scopeNodes.length}
+            </span>
+            <span className="hidden md:inline">
+              {stripOpen ? `Poster (${visibleNodes.length})` : `Tampilkan (${visibleNodes.length})`}
+            </span>
           </button>
         </div>
         <nav
@@ -1092,6 +1156,7 @@ function NodePanel({
   const [tab, setTab] = useState<PanelTab>("cerita");
   const [openChar, setOpenChar] = useState<string | null>(null);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+  const [confirmSpoiler, setConfirmSpoiler] = useState(false);
 
   const isBlurred = hideSpoiler && !spoilerRevealed;
   const accent = node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : thread.color;
@@ -1100,25 +1165,25 @@ function NodePanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-white/[0.08] p-4 pb-3.5">
-        <div className="flex gap-3.5">
+      <div className="shrink-0 border-b border-white/[0.08] p-3.5 pb-2.5 sm:p-4 sm:pb-3.5">
+        <div className="flex gap-3 sm:gap-3.5">
           <img
             src={IMG[node.poster]}
             alt={`Poster ${node.title}`}
-            className="h-[8rem] w-[5.35rem] shrink-0 rounded-xl border object-cover"
+            className="h-[5.6rem] w-[3.75rem] shrink-0 rounded-xl border object-cover sm:h-[7.5rem] sm:w-[5rem]"
             style={{ borderColor: accent + "99" }}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
-              <span className="flex flex-wrap gap-1">
+              <span className="flex min-w-0 flex-wrap items-center gap-1">
                 <span
-                  className="font-display rounded-full px-2 py-0.5 text-[10px] font-bold"
+                  className="font-display max-w-full truncate rounded-full px-2 py-0.5 text-[9.5px] font-bold sm:text-[10px]"
                   style={{ background: accent + "24", color: accent }}
                 >
                   {badgeLabel(node, thread.name)}
                 </span>
                 <span
-                  className="font-display rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                  className="font-display shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-bold sm:text-[10px]"
                   style={{ borderColor: canon.color + "66", background: canon.color + "18", color: canon.color }}
                 >
                   {canon.badge}
@@ -1133,10 +1198,10 @@ function NodePanel({
                 <X size={17} />
               </button>
             </div>
-            <h2 className="font-display mt-1.5 text-[1.22rem] font-extrabold leading-tight tracking-tight">
+            <h2 className="font-display mt-1 text-[1.06rem] font-extrabold leading-tight tracking-tight sm:mt-1.5 sm:text-[1.2rem]">
               {node.title}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-semibold text-white/75">
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-white/75 sm:mt-1 sm:gap-x-2 sm:text-[11.5px]">
               <span style={{ color: accent }}>
                 {node.kind === "doomsday" ? node.year : `Timeline: ${node.year}`}
               </span>
@@ -1150,27 +1215,27 @@ function NodePanel({
                 {meta.imdb !== null ? meta.imdb.toFixed(1) : "TBA"}
               </span>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:mt-2">
               <button
                 type="button"
                 aria-pressed={isWatched}
                 onClick={onToggleWatched}
-                className={`font-display inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition ${
+                className={`font-display inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold transition sm:px-3 sm:py-1 sm:text-[11px] ${
                   isWatched
                     ? "border-[#8fbc9f] bg-[#8fbc9f]/20 text-[#a7f3d0] hover:bg-[#8fbc9f]/30"
                     : "border-white/20 bg-white/[0.05] text-white/85 hover:border-white/40 hover:bg-white/[0.1]"
                 }`}
               >
-                <Check size={12} strokeWidth={3} />
+                <Check size={11} strokeWidth={3} />
                 {isWatched ? "Sudah ditonton" : "Tandai sudah ditonton"}
               </button>
               {meta.fastTrack && (
-                <span className="rounded-full bg-[#fbbf24]/15 px-2 py-0.5 text-[10px] font-bold text-[#fde68a]">
+                <span className="rounded-full bg-[#fbbf24]/15 px-2 py-0.5 text-[9.5px] font-bold text-[#fde68a] sm:text-[10px]">
                   Fast Track
                 </span>
               )}
               {meta.optional && (
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/65">
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white/65 sm:text-[10px]">
                   Opsional
                 </span>
               )}
@@ -1178,15 +1243,15 @@ function NodePanel({
           </div>
         </div>
 
-        <div className="relative mt-3 overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2">
-          <p className={`text-[13px] leading-snug text-white/90 transition ${isBlurred ? "select-none blur-sm" : ""}`}>
+        <div className="relative mt-2 overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 sm:mt-3 sm:px-3 sm:py-2">
+          <p className={`text-[12px] leading-snug text-white/90 transition sm:text-[13px] ${isBlurred ? "select-none blur-sm" : ""}`}>
             {node.hook}
           </p>
           {isBlurred && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[2px]">
               <button
                 type="button"
-                onClick={() => setSpoilerRevealed(true)}
+                onClick={() => setConfirmSpoiler(true)}
                 className="font-display inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0b0f1c]/90 px-3 py-1 text-[11px] font-bold text-white transition hover:border-white/40"
               >
                 <Eye size={12} /> Intip spoiler judul ini
@@ -1198,7 +1263,7 @@ function NodePanel({
         <div
           role="tablist"
           aria-label="Bagian detail poster"
-          className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-white/[0.05] p-1"
+          className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-white/[0.05] p-1 sm:mt-3"
         >
           {(
             [
@@ -1286,7 +1351,7 @@ function NodePanel({
                   </p>
                   <button
                     type="button"
-                    onClick={() => setSpoilerRevealed(true)}
+                    onClick={() => setConfirmSpoiler(true)}
                     className="font-display mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
                   >
                     <Eye size={13} /> Intip spoiler judul ini
@@ -1436,6 +1501,51 @@ function NodePanel({
           </div>
         )}
       </div>
+
+      {confirmSpoiler && isBlurred && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-label={`Peringatan spoiler ${node.title}`}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmSpoiler(false)}
+        >
+          <div
+            className="cosmic-glass rise-in w-full max-w-sm rounded-2xl border border-[#fbbf24]/35 p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#fbbf24]/15 text-[#fbbf24]">
+              <AlertTriangle size={22} />
+            </div>
+            <h3 className="font-display mt-3 text-base font-extrabold text-white">
+              Peringatan Spoiler
+            </h3>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">
+              Bagian ini berisi alur cerita, ending, dan catatan karakter penting untuk{" "}
+              <strong className="text-white">{node.title}</strong>. Yakin mau membukanya sekarang?
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmSpoiler(false)}
+                className="font-display flex-1 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/10"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpoilerRevealed(true);
+                  setConfirmSpoiler(false);
+                }}
+                className="font-display flex-1 rounded-full bg-[#fbbf24] px-4 py-2 text-xs font-bold text-[#141008] transition hover:brightness-110"
+              >
+                Ya, buka spoiler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
