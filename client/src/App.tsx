@@ -1,38 +1,38 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-BookOpen,
-Brain,
-Check,
-ChevronDown,
-ChevronLeft,
-ChevronRight,
-ChevronUp,
-Clapperboard,
-Compass,
-Download,
-Info,
-Link2,
-Menu,
-Play,
-RotateCcw,
-Sparkles,
-Trophy,
-Users,
-X,
+  BookOpen,
+  Brain,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Clapperboard,
+  Compass,
+  Download,
+  Info,
+  Link2,
+  Menu,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Trophy,
+  Users,
+  X,
 } from "lucide-react";
 import { api } from "./api";
 import { Scene3D } from "./Scene3D";
 import {
-CHARACTERS,
-NODES,
-QUIZ,
-THREADS,
-TOUR,
-canonOf,
-nodeById,
-threadById,
-type ThreadId,
+  CHARACTERS,
+  NODES,
+  QUIZ,
+  THREADS,
+  TOUR,
+  canonOf,
+  nodeById,
+  threadById,
+  type ThreadId,
 } from "./data";
 import { IMG } from "./assets/index";
 import sourceZipUrl from "./assets/ruang-3d-recap-doomsday-source.zip";
@@ -112,11 +112,11 @@ export function App() {
   const activeThreadShort = activeThreadObj ? activeThreadObj.name.replace(/^Benang /, "") : "Semua";
   const activeThreadNum = activeThreadObj ? THREADS.indexOf(activeThreadObj) + 1 : null;
   const dropdownItemClass =
-    "font-display flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-bold text-[#e5e5e5] transition hover:bg-white/10";
+    "font-display flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold text-white/90 transition hover:bg-white/[0.08]";
   const selected = selectedId ? nodeById(selectedId) : undefined;
   const showWelcome =
     !welcomeGone && progress.isSuccess && visited.size === 0 && !progress.data.tourDone && tourStep === null && !selected;
-  const bottomOffset = stripOpen ? "bottom-44" : "bottom-14";
+  const bottomOffset = stripOpen ? "bottom-[8.75rem]" : "bottom-12";
 
   const flyTo = (id: string | null) => setFocus((f) => ({ id, nonce: f.nonce + 1 }));
 
@@ -168,10 +168,9 @@ export function App() {
         onSelect={(id) => selectNode(id)}
       />
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-safe sm:px-4">
-        <div className="mt-2.5 flex items-start justify-between gap-2">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-safe sm:px-5">
+        <div className="mt-3 flex items-center justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-2">
-
             <div ref={menuRef} className="relative">
               <button
                 type="button"
@@ -179,19 +178,19 @@ export function App() {
                 aria-haspopup="menu"
                 aria-expanded={openDropdown === "menu"}
                 onClick={() => setOpenDropdown(openDropdown === "menu" ? null : "menu")}
-                className="font-display flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3.5 py-2 text-xs font-bold text-[var(--on-accent)] shadow-lg transition hover:brightness-110"
+                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08]"
               >
-                <Menu size={14} /> Menu
+                <Menu size={14} className="text-[var(--accent)]" /> Menu
                 <ChevronDown
-                  size={14}
-                  className={`transition-transform ${openDropdown === "menu" ? "rotate-180" : ""}`}
+                  size={13}
+                  className={`text-white/60 transition-transform ${openDropdown === "menu" ? "rotate-180" : ""}`}
                 />
               </button>
               {openDropdown === "menu" && (
                 <div
                   role="menu"
                   aria-label="Menu utama"
-                  className="rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-white/10 bg-[#0a0a0af2] p-1.5 shadow-2xl backdrop-blur-md"
+                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5"
                 >
                   <button
                     type="button"
@@ -204,7 +203,7 @@ export function App() {
                     }}
                     className={dropdownItemClass}
                   >
-                    <Play size={15} className="shrink-0 text-[var(--accent)]" />
+                    <Play size={14} className="shrink-0 text-[var(--accent)]" />
                     {progress.data && progress.data.tourStep > 0 && !progress.data.tourDone
                       ? "Lanjut Recap Terpandu"
                       : "Recap Terpandu"}
@@ -219,10 +218,10 @@ export function App() {
                     }}
                     className={dropdownItemClass}
                   >
-                    <Brain size={15} className="shrink-0 text-[var(--dim)]" />
+                    <Brain size={14} className="shrink-0 text-[var(--dim)]" />
                     Kuis Cek Paham
                     {progress.data?.quizBest !== null && progress.data?.quizBest !== undefined && (
-                      <span className="ml-auto rounded-full bg-[#8fbc9f26] px-1.5 py-0.5 text-[10px] text-[#8fbc9f]">
+                      <span className="ml-auto rounded-full bg-[#8fbc9f24] px-2 py-0.5 text-[10px] font-bold text-[#8fbc9f]">
                         {progress.data.quizBest}/{progress.data.quizTotal}
                       </span>
                     )}
@@ -239,7 +238,7 @@ export function App() {
                     }}
                     className={dropdownItemClass}
                   >
-                    <Compass size={15} className="shrink-0 text-[var(--dim)]" />
+                    <Compass size={14} className="shrink-0 text-[var(--dim)]" />
                     Peta Penuh
                   </button>
                   <button
@@ -253,11 +252,11 @@ export function App() {
                     }}
                     className={dropdownItemClass}
                   >
-                    <Info size={15} className="shrink-0 text-[var(--dim)]" />
+                    <Info size={14} className="shrink-0 text-[var(--dim)]" />
                     Legenda Benang
-                    {legendOpen && <Check size={15} className="ml-auto shrink-0 text-[#8fbc9f]" />}
+                    {legendOpen && <Check size={14} className="ml-auto shrink-0 text-[#8fbc9f]" />}
                   </button>
-                  <div className="mx-2 my-1 border-t border-white/10" aria-hidden="true" />
+                  <div className="mx-2 my-1 border-t border-white/[0.08]" aria-hidden="true" />
                   <a
                     role="menuitem"
                     aria-label="Unduh ZIP source code Ruang 3D Recap Doomsday"
@@ -266,9 +265,9 @@ export function App() {
                     onClick={() => setOpenDropdown(null)}
                     className={dropdownItemClass}
                   >
-                    <Download size={15} className="shrink-0 text-[var(--dim)]" />
+                    <Download size={14} className="shrink-0 text-[var(--dim)]" />
                     Unduh ZIP Source
-                    <span className="ml-auto text-[10px] font-semibold text-[var(--dim)]">±11 MB</span>
+                    <span className="ml-auto text-[10px] font-medium text-[var(--dim)]">±11 MB</span>
                   </a>
                 </div>
               )}
@@ -281,26 +280,24 @@ export function App() {
                 aria-haspopup="menu"
                 aria-expanded={openDropdown === "benang"}
                 onClick={() => setOpenDropdown(openDropdown === "benang" ? null : "benang")}
-                className="font-display flex max-w-[44vw] items-center gap-1.5 rounded-full border border-white/10 bg-[#000000a6] px-3.5 py-2 text-xs font-bold text-[#e5e5e5] shadow-lg backdrop-blur-md transition hover:bg-white/10 sm:max-w-none"
+                className="cosmic-pill font-display flex max-w-[44vw] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] sm:max-w-none"
               >
                 <span
                   className="h-2 w-2 shrink-0 rounded-full"
-                  style={{ background: activeThreadObj ? activeThreadObj.color : "#f5f5f5" }}
+                  style={{ background: activeThreadObj ? activeThreadObj.color : "#e5e7eb" }}
                 />
-                <span className="truncate sm:hidden">
-                  Benang: {activeThreadNum ?? "Semua"}
-                </span>
+                <span className="truncate sm:hidden">Benang: {activeThreadNum ?? "Semua"}</span>
                 <span className="hidden truncate sm:block">Benang: {activeThreadShort}</span>
                 <ChevronDown
-                  size={14}
-                  className={`shrink-0 transition-transform ${openDropdown === "benang" ? "rotate-180" : ""}`}
+                  size={13}
+                  className={`shrink-0 text-white/60 transition-transform ${openDropdown === "benang" ? "rotate-180" : ""}`}
                 />
               </button>
               {openDropdown === "benang" && (
                 <div
                   role="menu"
                   aria-label="Filter benang cerita"
-                  className="rise-in absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-white/10 bg-[#0a0a0af2] p-1.5 shadow-2xl backdrop-blur-md max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
+                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl p-1.5 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+3.5rem)] max-sm:mt-0 max-sm:w-auto max-sm:max-w-none"
                 >
                   <button
                     type="button"
@@ -313,14 +310,14 @@ export function App() {
                     }}
                     className={dropdownItemClass}
                   >
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#f5f5f5]" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-white/90" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">Semua benang</span>
-                      <span className="block truncate text-[11px] font-semibold text-[var(--dim)]">
-                        Tampilkan semua benang cerita
+                      <span className="block truncate text-[11px] font-normal text-[var(--dim)]">
+                        Tampilkan seluruh jalur cerita
                       </span>
                     </span>
-                    {activeThread === null && <Check size={15} className="shrink-0 text-[#8fbc9f]" />}
+                    {activeThread === null && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
                   </button>
                   {THREADS.map((t) => (
                     <button
@@ -338,11 +335,11 @@ export function App() {
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{t.name}</span>
-                        <span className="block truncate text-[11px] font-semibold text-[var(--dim)]">
+                        <span className="block truncate text-[11px] font-normal text-[var(--dim)]">
                           {t.tagline}
                         </span>
                       </span>
-                      {activeThread === t.id && <Check size={15} className="shrink-0 text-[#8fbc9f]" />}
+                      {activeThread === t.id && <Check size={14} className="shrink-0 text-[#8fbc9f]" />}
                     </button>
                   ))}
                 </div>
@@ -351,14 +348,14 @@ export function App() {
           </div>
 
           <div
-            className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#000000a6] py-1.5 pl-3.5 pr-1.5 text-xs shadow-lg backdrop-blur-md"
+            className="cosmic-pill pointer-events-auto flex shrink-0 items-center gap-2 rounded-full py-1 pl-3 pr-1 text-xs"
             aria-label={`Judul terlewat dibuka ${missedDone} dari ${missedTotal}`}
           >
-            <span className="hidden text-[var(--dim)] lg:inline">Terlewat dibuka</span>
-            <span className="font-display font-bold text-[#8fbc9f]">
+            <span className="hidden text-[11px] text-[var(--dim)] lg:inline">Terlewat</span>
+            <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
               {missedDone}/{missedTotal}
             </span>
-            <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#262626] sm:block">
+            <span className="hidden h-1 w-14 overflow-hidden rounded-full bg-white/10 sm:block">
               <span
                 className="block h-full rounded-full bg-[#8fbc9f] transition-all"
                 style={{ width: `${missedTotal ? (missedDone / missedTotal) * 100 : 0}%` }}
@@ -369,9 +366,9 @@ export function App() {
               aria-label="Reset progres baca dan skor kuis"
               title="Reset progres"
               onClick={() => resetAll.mutate()}
-              className="rounded-full p-1 text-[var(--dim)] transition hover:bg-white/10 hover:text-[var(--text)]"
+              className="rounded-full p-1 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
             >
-              <RotateCcw size={13} />
+              <RotateCcw size={12} />
             </button>
           </div>
         </div>
@@ -379,24 +376,24 @@ export function App() {
 
       {showWelcome && (
         <section
-          className={`rise-in scroll-thin absolute left-3 top-20 z-20 w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0ae6] p-5 shadow-2xl backdrop-blur sm:left-5 ${
-            stripOpen ? "max-h-[calc(100dvh-14rem)]" : "max-h-[calc(100dvh-8.5rem)]"
+          className={`cosmic-glass rise-in scroll-thin absolute left-3 top-[4.25rem] z-20 w-[min(23rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 sm:left-5 ${
+            stripOpen ? "max-h-[calc(100dvh-13.5rem)]" : "max-h-[calc(100dvh-8rem)]"
           }`}
         >
-          <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+          <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
             Desember 2026 · Bioskop
           </p>
-          <h1 className="font-display mt-2 text-2xl font-black leading-tight">
+          <h1 className="font-display mt-1.5 text-[1.4rem] font-extrabold leading-tight tracking-tight">
             Semua yang terlewat, satu peta semesta.
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            Seluruh MCU tersusun kronologis dari <strong className="text-[#e5e5e5]">Captain America (1943)</strong> di
-            kiri hingga <strong className="text-[#e5e5e5]">Doomsday</strong> di kanan, lengkap dengan cabang semesta
-            lain yang digenggam Loki dan batas <strong className="text-[#fca5a5]">red line incursion</strong>.
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--dim)]">
+            Seluruh MCU tersusun kronologis dari <strong className="text-white/90">Captain America (1943)</strong> di
+            kiri hingga <strong className="text-white/90">Avengers: Doomsday</strong> di kanan, lengkap dengan cabang
+            semesta lain yang digenggam Loki dan batas <strong className="text-[#fca5a5]">red line incursion</strong>.
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-            Judul yang sudah ditonton ditandai hijau; {missedTotal} judul sisanya berisi recap lengkap dengan spoiler.
-            Klik poster mana pun untuk membuka detailnya, atau buka <strong className="text-[#e5e5e5]">Menu → Legenda Benang</strong> untuk panduan lengkap.
+          <p className="mt-2 text-[13px] leading-relaxed text-[var(--dim)]">
+            Judul yang sudah ditonton ditandai hijau, sementara {missedTotal} judul sisanya berisi recap lengkap. Klik
+            poster mana pun untuk membuka ringkasannya, atau buka <strong className="text-white/90">Menu → Legenda Benang</strong>.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
@@ -405,20 +402,20 @@ export function App() {
                 setWelcomeGone(true);
                 goTourStep(0);
               }}
-              className="font-display flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110"
+              className="font-display flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
             >
-              <Play size={16} /> Mulai dari gambar besar
+              <Play size={14} /> Mulai Recap Terpandu
             </button>
             <button
               type="button"
               onClick={() => setWelcomeGone(true)}
-              className="font-display rounded-full border border-[var(--border)] px-4 py-2 text-sm font-bold transition hover:border-white/40"
+              className="font-display rounded-full border border-white/15 px-3.5 py-2 text-xs font-semibold text-white/85 transition hover:border-white/35 hover:bg-white/[0.06]"
             >
-              Jelajah bebas dulu
+              Jelajah bebas
             </button>
           </div>
-          <p className="mt-3 text-xs text-[var(--dim)]">
-            Seret buat memutar peta, scroll buat zoom. Progres dan skor kuis tersimpan otomatis.
+          <p className="mt-3 text-[11px] text-[var(--dim)]">
+            Seret untuk memutar peta, scroll untuk zoom. Progres tersimpan otomatis.
           </p>
         </section>
       )}
@@ -426,47 +423,47 @@ export function App() {
       {tourStep !== null && (
         <section
           aria-label="Recap terpandu"
-          className={`rise-in absolute ${bottomOffset} left-3 z-20 w-[min(30rem,calc(100vw-1.5rem))] rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:left-5`}
+          className={`cosmic-glass rise-in absolute ${bottomOffset} left-3 z-20 w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl p-4 transition-[bottom] duration-300 sm:left-5 sm:p-5`}
         >
           <div className="flex items-start justify-between gap-3">
-            <p className="font-display text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+            <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
               Recap terpandu · {tourStep + 1}/{TOUR.length}
             </p>
             <button
               type="button"
               aria-label="Tutup recap terpandu"
               onClick={() => endTour(false)}
-              className="text-[var(--dim)] transition hover:text-[var(--text)]"
+              className="rounded-full p-0.5 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
-          <h2 className="font-display mt-1 text-xl font-black leading-tight">{TOUR[tourStep]!.title}</h2>
-          <p className="mt-2 max-h-40 overflow-y-auto pr-1 text-sm leading-relaxed text-[#d4d4d4] scroll-thin">
+          <h2 className="font-display mt-1 text-lg font-extrabold leading-tight">{TOUR[tourStep]!.title}</h2>
+          <p className="scroll-thin mt-2 max-h-36 overflow-y-auto pr-1 text-[13px] leading-relaxed text-white/80">
             {TOUR[tourStep]!.body}
           </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#262626]">
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full rounded-full bg-[var(--accent)] transition-all"
               style={{ width: `${((tourStep + 1) / TOUR.length) * 100}%` }}
             />
           </div>
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-3.5 flex items-center gap-2">
             <button
               type="button"
               disabled={tourStep === 0}
               onClick={() => goTourStep(tourStep - 1)}
-              className="font-display flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-2 text-sm font-bold transition enabled:hover:border-white/40 disabled:opacity-40"
+              className="font-display flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold transition enabled:hover:border-white/35 enabled:hover:bg-white/[0.06] disabled:opacity-35"
             >
-              <ChevronLeft size={16} /> Sebelumnya
+              <ChevronLeft size={14} /> Sebelumnya
             </button>
             {tourStep < TOUR.length - 1 ? (
               <button
                 type="button"
                 onClick={() => goTourStep(tourStep + 1)}
-                className="font-display ml-auto flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110"
+                className="font-display ml-auto flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
               >
-                Lanjut <ChevronRight size={16} />
+                Lanjut <ChevronRight size={14} />
               </button>
             ) : (
               <>
@@ -476,14 +473,14 @@ export function App() {
                     endTour(true);
                     setQuizOpen(true);
                   }}
-                  className="font-display ml-auto flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110"
+                  className="font-display ml-auto flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
                 >
-                  <Brain size={16} /> Uji di kuis
+                  <Brain size={14} /> Uji di kuis
                 </button>
                 <button
                   type="button"
                   onClick={() => endTour(true)}
-                  className="font-display rounded-full border border-[var(--border)] px-3 py-2 text-sm font-bold transition hover:border-white/40"
+                  className="font-display rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold transition hover:border-white/35"
                 >
                   Selesai
                 </button>
@@ -496,53 +493,67 @@ export function App() {
       {legendOpen && (
         <section
           aria-label="Legenda logika benang timeline"
-          className={`rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-14rem)] w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0af0] p-5 shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:left-5 ${
-            tourStep !== null ? "top-20" : bottomOffset
+          className={`cosmic-glass rise-in scroll-thin absolute left-3 z-30 max-h-[calc(100dvh-13rem)] w-[min(25rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl p-5 transition-[bottom] duration-300 sm:left-5 ${
+            tourStep !== null ? "top-[4.25rem]" : bottomOffset
           }`}
         >
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-base font-black">Cara membaca benangnya</h2>
+            <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-white/95">
+              Cara membaca benang timeline
+            </h2>
             <button
               type="button"
               aria-label="Tutup legenda benang"
               onClick={() => setLegendOpen(false)}
-              className="text-[var(--dim)] transition hover:text-[var(--text)]"
+              className="rounded-full p-0.5 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
-          <ul className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-[#d4d4d4]">
-            <li>
-              <strong className="text-[#ddd6fe]">Satu warna, satu aliran.</strong> Garis utama,
-              branch, dan sub-branch semuanya sungai energi putih-ungu yang sama; status tiap
-              judul dibaca dari badge kanon di posternya.
+          <ul className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-white/75">
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#93c5fd]" />
+              <span>
+                <strong className="text-white">Sacred Timeline (putih-biru-ungu):</strong> Aliran utama MCU yang paling
+                tebal dan berpilin di tengah peta, urut kronologis dari 1943 sampai 2028.
+              </span>
             </li>
-            <li>
-              <strong className="text-[#fde68a]">Loki memegang semua cabang.</strong> Semua
-              untaian branch bermuara ke satu titik genggaman bercahaya di tepi bawah poster
-              Loki yang diperbesar — seperti akhir serialnya, semua cabang tetap hidup karena
-              digenggam Loki di ujung waktu.
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#a78bfa]" />
+              <span>
+                <strong className="text-white">Branch terbuka semesta lain (biru-ungu lembut):</strong> Semesta Fox,
+                Fantastic Four, Tobey, Andrew, Friendly Neighborhood, Zombies, dan Helstrom bercabang keluar dari titik
+                nexus dan terus mengalir ke kanan, tidak melebur balik ke garis utama.
+              </span>
             </li>
-            <li>
-              <strong className="text-[#fca5a5]">Red line = batas incursion.</strong> Makin jauh
-              branch dari garis utama, makin besar penyimpangannya. Branch yang menyentuh garis
-              merah putus-putus (Fox di atas, Fantastic Four di bawah) rawan incursion: tabrakan
-              antar-semesta yang bisa menghancurkan keduanya.
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#fbbf24]" />
+              <span>
+                <strong className="text-white">Jembatan crossover &amp; incursion (emas tipis):</strong> Menandai titik
+                persilangan antar-semesta di No Way Home, Deadpool &amp; Wolverine, dan pertemuan tiga Bumi menuju Doomsday.
+              </span>
             </li>
-            <li>
-              <strong className="text-[#ddd6fe]">Sub-branch di titik reset.</strong> Cabang lama
-              Fox memudar sesudah Days of Future Past mereset timeline-nya, Wade mengubah masa
-              lalunya jadi lengkungan kecil, dan What If...? bercabang kecil-kecil per episode.
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#34d399]" />
+              <span>
+                <strong className="text-white">Genggaman Loki (hijau zamrud-emas):</strong> Cabang Di Luar Waktu
+                berangkat dari The Avengers (2012) saat Loki kabur membawa Tesseract. Untaian hijau-emasnya merentang
+                lewat koridor luar untuk menjaga semua cabang tetap hidup.
+              </span>
             </li>
-            <li>
-              <strong className="text-[#ddd6fe]">Jarak = jarak tahun.</strong> Posisi poster
-              proporsional tahun kejadiannya: renggang di awal (1943–1995–2010), rapat di akhir
-              (2024–2028), ditandai label era di bawah garis.
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#f87171]" />
+              <span>
+                <strong className="text-white">Red line (garis merah putus-putus):</strong> Batas penyimpangan rawan
+                incursion. Branch Fox di atas dan Fantastic Four di bawah menyentuh batas ini.
+              </span>
             </li>
-            <li>
-              <strong className="text-[#ddd6fe]">Kejadian barengan bukan branch.</strong> Poster
-              yang ditumpuk vertikal di satu titik waktu itu kejadian di semesta dan waktu yang
-              sama, cuma tempatnya beda.
+            <li className="flex gap-2.5">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-white/50" />
+              <span>
+                <strong className="text-white">Jarak tahun &amp; kejadian barengan:</strong> Posisi horizontal mengikuti
+                tahun kejadian. Poster bertumpuk vertikal di satu titik berarti terjadi di waktu yang sama.
+              </span>
             </li>
           </ul>
         </section>
@@ -552,7 +563,7 @@ export function App() {
         <aside
           ref={panelRef}
           aria-label={`Detail ${selected.title}`}
-          className={`panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-20 z-30 overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0af5] shadow-2xl backdrop-blur transition-[bottom] duration-300 sm:inset-x-auto sm:right-4 sm:top-20 sm:w-[27rem]`}
+          className={`cosmic-glass panel-in scroll-thin absolute inset-x-2 ${bottomOffset} top-[4.25rem] z-30 flex flex-col overflow-hidden rounded-2xl transition-[bottom] duration-300 sm:inset-x-auto sm:right-5 sm:top-[4.25rem] sm:w-[26.5rem]`}
         >
           <NodePanel
             key={selected.id}
@@ -565,20 +576,20 @@ export function App() {
       )}
 
       <div
-        className={`absolute inset-x-0 bottom-0 z-20 transition-transform duration-500 ease-in-out motion-reduce:transition-none ${
-          stripOpen ? "translate-y-0" : "translate-y-[calc(100%-3rem)]"
+        className={`absolute inset-x-0 bottom-0 z-20 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+          stripOpen ? "translate-y-0" : "translate-y-[calc(100%-2.65rem)]"
         }`}
       >
-        <div className="flex justify-end px-3 pb-2 sm:px-5">
+        <div className="flex justify-end px-3 pb-1.5 sm:px-5">
           <button
             type="button"
             onClick={() => setStripOpen((open) => !open)}
             aria-expanded={stripOpen}
             aria-controls="strip-poster"
             aria-label={stripOpen ? "Sembunyikan strip poster" : "Tampilkan strip poster"}
-            className="font-display flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[#0a0a0ad9] px-3.5 py-2 text-xs font-bold backdrop-blur transition hover:border-white/40"
+            className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white"
           >
-            {stripOpen ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+            {stripOpen ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
             {stripOpen ? "Sembunyikan poster" : "Tampilkan poster"}
           </button>
         </div>
@@ -586,47 +597,54 @@ export function App() {
           id="strip-poster"
           aria-label="Urutan judul"
           aria-hidden={!stripOpen}
-          className="scroll-thin flex gap-2 overflow-x-auto border-t border-[#262626] bg-[#000000d9] px-3 pb-safe pt-2 backdrop-blur"
+          className="scroll-thin flex gap-1.5 overflow-x-auto border-t border-white/[0.08] bg-[#04060ed9] px-3 pb-safe pt-2 backdrop-blur-xl"
         >
-        {NODES.map((node, i) => {
-          const isSel = node.id === selectedId;
-          const isVisited = visited.has(node.id);
-          const color =
-            node.kind === "doomsday" ? "#c8ab72" : node.kind === "anchor" ? "#8fbc9f" : threadById(node.thread).color;
-          return (
-            <button
-              key={node.id}
-              type="button"
-              onClick={() => selectNode(node.id)}
-              tabIndex={stripOpen ? 0 : -1}
-              aria-label={`${i + 1}. ${node.title}${node.kind === "anchor" ? " (sudah ditonton)" : isVisited ? " (sudah dibuka)" : ""}`}
-              className={`group relative w-16 shrink-0 text-left transition ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
-            >
-              <span
-                className="relative block overflow-hidden rounded-md border-2"
-                style={{ borderColor: isSel ? color : isVisited || node.kind === "anchor" ? "#8fbc9f" : "#333333" }}
+          {NODES.map((node, i) => {
+            const isSel = node.id === selectedId;
+            const isVisited = visited.has(node.id);
+            const canon = canonOf(node.id);
+            const color =
+              node.kind === "doomsday" ? "#c8ab72" : node.kind === "anchor" ? "#8fbc9f" : threadById(node.thread).color;
+            return (
+              <button
+                key={node.id}
+                type="button"
+                onClick={() => selectNode(node.id)}
+                tabIndex={stripOpen ? 0 : -1}
+                aria-label={`${i + 1}. ${node.title}${node.kind === "anchor" ? " (sudah ditonton)" : isVisited ? " (sudah dibuka)" : ""}`}
+                className={`group relative w-[3.6rem] shrink-0 pb-1 text-left transition ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
               >
-                <img src={IMG[node.poster]} alt={`Poster ${node.title}`} className="h-20 w-full object-cover" loading="lazy" />
-                {(isVisited || node.kind === "anchor") && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#8fbc9f] text-[#0c1710]">
-                    <Check size={11} strokeWidth={3.5} />
-                  </span>
-                )}
-              </span>
-              <span className="mt-1 block truncate text-[10px] font-semibold leading-tight text-[#d4d4d4]">
-                {node.title}
-              </span>
-              <span className="block truncate text-[10px] leading-tight text-[var(--dim)]">
-                {node.kind === "doomsday" ? "tujuan akhir" : node.year}
-              </span>
-              <span
-                className="block truncate text-[8.5px] font-bold leading-tight"
-                style={{ color: canonOf(node.id).color }}
-              >
-                {canonOf(node.id).badge}
-              </span>
-            </button>
-          );
+                <span
+                  className="relative block overflow-hidden rounded-lg border-[1.5px]"
+                  style={{
+                    borderColor: isSel
+                      ? color
+                      : isVisited || node.kind === "anchor"
+                        ? "rgba(143, 188, 159, 0.7)"
+                        : "rgba(255, 255, 255, 0.14)",
+                  }}
+                >
+                  <img
+                    src={IMG[node.poster]}
+                    alt={`Poster ${node.title}`}
+                    className="h-[4.35rem] w-full object-cover"
+                    loading="lazy"
+                  />
+                  {(isVisited || node.kind === "anchor") && (
+                    <span className="absolute right-0.5 top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#8fbc9f] text-[#0c1710]">
+                      <Check size={9} strokeWidth={3.5} />
+                    </span>
+                  )}
+                </span>
+                <span className="mt-1 block truncate text-[9.5px] font-semibold leading-tight text-white/85">
+                  {node.title}
+                </span>
+                <span className="flex items-center gap-1 truncate text-[9px] leading-tight text-[var(--dim)]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: canon.color }} />
+                  <span className="truncate">{node.kind === "doomsday" ? "akhir" : node.year}</span>
+                </span>
+              </button>
+            );
           })}
         </nav>
       </div>
@@ -651,30 +669,35 @@ function badgeLabel(node: { id: string; kind: string }, threadName: string): str
   const base =
     node.kind === "anchor" ? "Sudah ditonton" : node.kind === "doomsday" ? "Tujuan akhir" : threadName;
   if (OUTSIDE_IDS.has(node.id)) return `${base} · di luar waktu`;
-  if (CONCURRENT_IDS.has(node.id)) return `${base} · kejadian barengan, titik waktu sama`;
+  if (CONCURRENT_IDS.has(node.id)) return `${base} · kejadian barengan`;
   return base;
 }
 
 const LOGIC_NOTE: Record<string, string> = {
-  loki: "Di peta, Loki adalah titik pegangan semua cabang: untaian tipis dari posternya mengalir ke branch Fox, Tobey, Andrew, Zombies, Friendly Neighborhood, dan Fantastic Four. Itu akhir serialnya — semua cabang timeline tetap hidup karena dipegang Loki di ujung waktu, bukan lagi dirapikan TVA dengan cara memangkasnya.",
+  loki: "Cabang Di Luar Waktu berangkat dari titik The Avengers (2012), saat Loki kabur membawa Tesseract akibat Time Heist di Endgame. Dari posternya, untaian hijau zamrud-emas merentang lewat koridor luar untuk menjaga semua cabang timeline tetap hidup tanpa dipangkas TVA.",
   "xmen-sequels":
-    "Di peta ada sub-branch kecil di titik ini: Days of Future Past mereset timeline Fox, jadi cabang lamanya digambar memudar menyeberangi red line lalu hilang, dan cabang barunya yang lanjut ke Deadpool & Wolverine. Branch Fox juga yang paling jauh dari garis utama sampai menyentuh red line, artinya penyimpangannya paling besar dan rawan incursion.",
+    "Branch Fox mengalir terbuka ke kanan dan menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline. Sub-branch yang memudar menandai timeline lama sebelum reset Days of Future Past.",
   "deadpool-trilogy":
-    "Lengkungan kecil di atas branch Fox di titik ini adalah Wade mengubah masa lalunya (post-credits Deadpool 2): sub-branch yang memisah sebentar lalu menyambung lagi. Branch Fox-nya sendiri menyentuh red line incursion karena semesta ini penyimpangannya paling jauh dari garis utama.",
+    "Lengkungan kecil di atas branch Fox menandai Wade mengubah masa lalunya di post-credits Deadpool 2. Branch Fox tetap mengalir terpisah sampai jembatan emas menghubungkannya ke MCU di Deadpool & Wolverine dan Doomsday.",
   xmen2000:
-    "Branch Fox adalah yang paling jauh dari garis utama sampai menyentuh red line incursion (garis merah putus-putus di atas): jarak branch dari garis utama menunjukkan tingkat penyimpangannya, dan yang menyentuh batas itu rawan tabrakan antar-semesta.",
+    "Branch Fox (Bumi-10005) adalah semesta terpisah yang mengalir sejajar di atas Sacred Timeline dan menyentuh red line incursion. Jembatan emas di kanan menandai titik crossover ke semesta Avengers.",
   xmen97:
-    "Branch Fox adalah yang paling jauh dari garis utama sampai menyentuh red line incursion (garis merah putus-putus di atas): jarak branch dari garis utama menunjukkan tingkat penyimpangannya, dan yang menyentuh batas itu rawan tabrakan antar-semesta.",
-  ff: "Branch Fantastic Four melengkung paling dalam di bawah garis utama sampai menyentuh red line incursion (garis merah putus-putus di bawah): jarak branch dari garis utama adalah tingkat penyimpangannya, dan Bumi-828 termasuk yang paling rawan incursion — tabrakan dengan semesta Avengers yang jadi ancaman Doomsday.",
+    "Animasi X-Men '97 ditempatkan di pangkal branch mutan bagian atas karena sama-sama berdiri di dunia mutan terpisah dari Sacred Timeline.",
+  ff: "Branch Fantastic Four (Bumi-828) bercabang di bagian bawah dan terus mengalir ke kanan menyentuh red line incursion. Jembatan emas di ujung kanan menandai kedatangan kapal mereka dan ancaman tabrakan menuju Doomsday.",
   whatif:
-    "Sub-branch kecil-kecil yang mengintip dari poster ini adalah tiap episode/kelompok What If...?: satu pertanyaan 'bagaimana jika' melahirkan satu cabang semesta alternatif sendiri, semuanya diamati Watcher dari luar waktu.",
+    "Ranting kecil yang muncul dari poster ini mewakili cabang-cabang episode What If...?. Setiap pilihan berbeda melahirkan semesta alternatif sendiri yang diamati Watcher dari luar waktu.",
   zombies:
-    "Branch Zombies cukup jauh dari garis utama, mendekati red line incursion di bawah: jarak branch menunjukkan tingkat penyimpangannya, dan semesta zombie ini termasuk yang menyimpang besar dari Sacred Timeline.",
+    "Branch Zombies bercabang keluar dari era Infinity War dan mengalir terus ke kanan sebagai semesta alternatif gelap, tidak menyatu kembali ke Sacred Timeline.",
   raimi:
-    "Branch Tobey (dan Andrew di bawahnya) cuma segmen pendek yang tidak terlalu jauh dari garis utama, jauh dari red line incursion: penyimpangannya kecil dan cuma menyentuh Sacred Timeline sebentar di No Way Home.",
+    "Branch Spider-Man Tobey di atas dan Andrew di bawah mengalir terpisah sebagai semesta sendiri. Jembatan emas tipis di titik No Way Home menandai momen singkat saat mantra Doctor Strange menarik mereka ke MCU.",
   yfnspidey:
-    "Branch Friendly Neighborhood segmen pendek di era Homecoming, jaraknya dari garis utama sedang-sedang saja dan tidak menyentuh red line incursion: semesta alternatif yang penyimpangannya terbatas.",
+    "Branch Friendly Neighborhood bercabang dari era Homecoming dan mengalir terbuka ke kanan sebagai semesta animasi mandiri dengan mentor Norman Osborn.",
+  dpw: "Jembatan emas tipis dari branch Fox turun ke titik ini untuk menandai penyeberangan resmi Wade dan Wolverine ke semesta utama tanpa melebur kedua timeline menjadi satu.",
+  doomsday:
+    "Dua jembatan incursion berwarna emas menghubungkan branch Fox di atas dan Fantastic Four di bawah tepat ke titik ini: pertemuan tiga Bumi yang menjadi panggung Avengers: Doomsday.",
 };
+
+type PanelTab = "cerita" | "karakter" | "koneksi";
 
 function NodePanel({
   nodeId,
@@ -690,196 +713,274 @@ function NodePanel({
   const node = nodeById(nodeId)!;
   const thread = threadById(node.thread);
   const canon = canonOf(node.id);
+  const [tab, setTab] = useState<PanelTab>("cerita");
   const [openChar, setOpenChar] = useState<string | null>(null);
   const accent = node.kind === "doomsday" ? "#c8ab72" : node.kind === "anchor" ? "#8fbc9f" : thread.color;
+  const charAndTermsCount = node.characters.length + node.terms.length;
 
   return (
-    <div className="p-5">
-      <div className="flex gap-4">
-        <img
-          src={IMG[node.poster]}
-          alt={`Poster ${node.title}`}
-          className="h-44 w-[7.3rem] shrink-0 rounded-lg border-2 object-cover"
-          style={{ borderColor: accent }}
-        />
-        <div className="min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex flex-wrap gap-1.5">
-              <span
-                className="font-display rounded-full px-2.5 py-1 text-[11px] font-bold"
-                style={{ background: accent + "26", color: accent }}
-              >
-                {badgeLabel(node, thread.name)}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 border-b border-white/[0.08] p-4 pb-3.5">
+        <div className="flex gap-3.5">
+          <img
+            src={IMG[node.poster]}
+            alt={`Poster ${node.title}`}
+            className="h-[7.6rem] w-[5.15rem] shrink-0 rounded-xl border object-cover"
+            style={{ borderColor: accent + "99" }}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <span className="flex flex-wrap gap-1">
+                <span
+                  className="font-display rounded-full px-2 py-0.5 text-[10px] font-bold"
+                  style={{ background: accent + "24", color: accent }}
+                >
+                  {badgeLabel(node, thread.name)}
+                </span>
+                <span
+                  className="font-display rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                  style={{ borderColor: canon.color + "66", background: canon.color + "18", color: canon.color }}
+                >
+                  {canon.badge}
+                </span>
               </span>
-              <span
-                className="font-display rounded-full border px-2.5 py-1 text-[11px] font-bold"
-                style={{ borderColor: canon.color + "80", background: canon.color + "1f", color: canon.color }}
+              <button
+                type="button"
+                aria-label="Tutup panel detail"
+                onClick={onClose}
+                className="shrink-0 rounded-full p-1 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
               >
-                {canon.badge}
-              </span>
-            </span>
-            <button
-              type="button"
-              aria-label="Tutup panel detail"
-              onClick={onClose}
-              className="shrink-0 text-[var(--dim)] transition hover:text-[var(--text)]"
-            >
-              <X size={20} />
-            </button>
+                <X size={17} />
+              </button>
+            </div>
+            <h2 className="font-display mt-1.5 text-[1.25rem] font-extrabold leading-tight tracking-tight">
+              {node.title}
+            </h2>
+            <p className="mt-1 text-xs font-semibold" style={{ color: accent }}>
+              {node.kind === "doomsday" ? node.year : `Kejadian: ${node.year}`}
+              {visited && node.kind === "missed" ? " · sudah dibuka ✓" : ""}
+            </p>
           </div>
-          <h2 className="font-display mt-2 text-[1.55rem] font-black leading-[1.05]">{node.title}</h2>
-          <p className="mt-1 text-sm font-semibold" style={{ color: accent }}>
-            {node.kind === "doomsday" ? node.year : `Kejadian: ${node.year}`}
-            {visited && node.kind === "missed" ? " · sudah dibuka ✓" : ""}
-          </p>
-          <p className="mt-2 text-sm leading-relaxed text-[#d4d4d4]">{node.hook}</p>
+        </div>
+
+        <p className="mt-3 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2 text-[13px] leading-snug text-white/90">
+          {node.hook}
+        </p>
+
+        <div
+          role="tablist"
+          aria-label="Bagian detail poster"
+          className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-white/[0.05] p-1"
+        >
+          {(
+            [
+              { id: "cerita", label: "Cerita & Ending" },
+              { id: "karakter", label: `Karakter (${charAndTermsCount})` },
+              { id: "koneksi", label: `Koneksi (${node.connects.length})` },
+            ] as const
+          ).map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.id)}
+                className={`font-display rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                  active ? "bg-white/[0.14] text-white shadow-sm" : "text-white/55 hover:text-white/85"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <section
-        aria-label="Status kanon dan semesta"
-        className="mt-4 rounded-xl border border-[#262626] bg-[#111111] px-4 py-3"
-      >
-        <h3 className="font-display text-xs font-black uppercase tracking-[0.14em]" style={{ color: canon.color }}>
-          Status kanon · {canon.badge}
-        </h3>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[#d4d4d4]">{canon.explain}</p>
-      </section>
-
-      {LOGIC_NOTE[node.id] && (
-        <section
-          aria-label="Logika benang di peta"
-          className="mt-4 rounded-xl border border-[#262626] bg-[#111111] px-4 py-3"
-        >
-          <h3 className="font-display text-xs font-black uppercase tracking-[0.14em] text-[#ddd6fe]">
-            Logika benangnya di peta
-          </h3>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#d4d4d4]">{LOGIC_NOTE[node.id]}</p>
-        </section>
-      )}
-
-      {node.subPosters && (
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {node.subPosters.map((sp) => (
-            <figure key={sp.img}>
-              <img src={IMG[sp.img]} alt={`Poster ${sp.label}`} className="h-32 w-full rounded-md border border-[var(--border)] object-cover" />
-              <figcaption className="mt-1 text-center text-[11px] font-semibold text-[var(--dim)]">{sp.label}</figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
-
-      <section aria-label="Karakter" className="mt-6">
-        <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em] text-[var(--accent)]">
-          <Users size={15} /> Kenalan dulu
-        </h3>
-        <ul className="mt-3 space-y-3">
-          {node.characters.map((nc) => {
-            const ch = CHARACTERS[nc.id]!;
-            const open = openChar === nc.id;
-            return (
-              <li key={nc.id} className="flex gap-3 rounded-xl border border-[#262626] bg-[#111111] p-3">
-                <img
-                  src={IMG[ch.img]}
-                  alt={`Foto ${ch.name}`}
-                  className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-lg object-cover"
-                  loading="lazy"
-                />
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-bold leading-tight">
-                    {ch.name}
-                    {nc.isNew && (
-                      <span className="ml-2 rounded-full bg-[#c8ab7226] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
-                        karakter baru
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-[var(--dim)]">diperankan {ch.actor}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#d4d4d4]">{nc.note}</p>
-                  <button
-                    type="button"
-                    onClick={() => setOpenChar(open ? null : nc.id)}
-                    aria-expanded={open}
-                    className="mt-1 text-xs font-bold text-[var(--accent)] hover:underline"
-                  >
-                    {open ? "Tutup" : "Dia siapa sih?"}
-                  </button>
-                  {open && <p className="mt-1 text-[13px] leading-relaxed text-[var(--dim)]">{ch.who}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      {node.terms.length > 0 && (
-        <section aria-label="Istilah yang dijelaskan" className="mt-6">
-          <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em] text-[var(--accent)]">
-            <BookOpen size={15} /> Istilah, bahasa gampang
-          </h3>
-          <dl className="mt-3 space-y-2">
-            {node.terms.map((t) => (
-              <div key={t.term} className="rounded-xl bg-[#171717] px-3.5 py-2.5">
-                <dt className="font-display text-sm font-bold" style={{ color: accent }}>
-                  {t.term}
-                </dt>
-                <dd className="mt-0.5 text-[13px] leading-relaxed text-[#d4d4d4]">{t.plain}</dd>
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
+        {tab === "cerita" && (
+          <div className="space-y-4">
+            {node.subPosters && (
+              <div className="grid grid-cols-3 gap-2">
+                {node.subPosters.map((sp) => (
+                  <figure key={sp.img}>
+                    <img
+                      src={IMG[sp.img]}
+                      alt={`Poster ${sp.label}`}
+                      className="h-28 w-full rounded-lg border border-white/10 object-cover"
+                    />
+                    <figcaption className="mt-1 text-center text-[10.5px] font-semibold text-[var(--dim)]">
+                      {sp.label}
+                    </figcaption>
+                  </figure>
+                ))}
               </div>
-            ))}
-          </dl>
-        </section>
-      )}
+            )}
 
-      <section aria-label="Isi film" className="mt-6">
-        <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em] text-[var(--accent)]">
-          <Clapperboard size={15} /> Isi ceritanya
-        </h3>
-        {node.story.map((para, i) => (
-          <p key={i} className="mt-2.5 text-sm leading-[1.75] text-[#e5e5e5]">
-            {para}
-          </p>
-        ))}
-      </section>
+            <section aria-label="Isi film">
+              <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                <Clapperboard size={14} /> Ringkasan cerita
+              </h3>
+              <div className="mt-2 space-y-2.5">
+                {node.story.map((para, i) => (
+                  <p key={i} className="text-[13.5px] leading-[1.7] text-white/85">
+                    {para}
+                  </p>
+                ))}
+              </div>
+            </section>
 
-      <section
-        aria-label="Spoiler ending"
-        className="mt-5 rounded-xl border p-4"
-        style={{ borderColor: accent + "66", background: accent + "12" }}
-      >
-        <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em]" style={{ color: accent }}>
-          <Sparkles size={15} /> {node.kind === "doomsday" ? "Yang perlu dibawa ke bioskop" : "Ending + kenapa penting"}
-        </h3>
-        <p className="mt-2 text-sm leading-[1.75] text-[#f5f5f5]">{node.ending}</p>
-      </section>
-
-      {node.connects.length > 0 && (
-        <section aria-label="Nyambung ke mana" className="mt-6 pb-2">
-          <h3 className="font-display flex items-center gap-2 text-sm font-black uppercase tracking-[0.14em] text-[var(--accent)]">
-            <Link2 size={15} /> Nyambungnya ke mana
-          </h3>
-          <div className="mt-3 space-y-2">
-            {node.connects.map((c) => {
-              const target = nodeById(c.to);
-              if (!target) return null;
-              return (
-                <button
-                  key={c.to + c.label}
-                  type="button"
-                  onClick={() => onJump(c.to)}
-                  className="flex w-full items-center gap-3 rounded-xl border border-[#262626] bg-[#111111] p-2.5 text-left transition hover:border-white/40"
-                >
-                  <img src={IMG[target.poster]} alt="" className="h-14 w-10 shrink-0 rounded object-cover" loading="lazy" />
-                  <span className="min-w-0">
-                    <span className="font-display block truncate text-sm font-bold">{target.title}</span>
-                    <span className="block text-xs leading-snug text-[var(--dim)]">{c.label}</span>
-                  </span>
-                  <ChevronRight size={16} className="ml-auto shrink-0 text-[var(--dim)]" />
-                </button>
-              );
-            })}
+            <section
+              aria-label="Spoiler ending"
+              className="rounded-xl border p-3.5"
+              style={{ borderColor: accent + "55", background: accent + "12" }}
+            >
+              <h3
+                className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]"
+                style={{ color: accent }}
+              >
+                <Sparkles size={14} />{" "}
+                {node.kind === "doomsday" ? "Modal penting ke bioskop" : "Ending & kenapa penting"}
+              </h3>
+              <p className="mt-1.5 text-[13.5px] leading-[1.7] text-white/95">{node.ending}</p>
+            </section>
           </div>
-        </section>
-      )}
+        )}
+
+        {tab === "karakter" && (
+          <div className="space-y-5">
+            <section aria-label="Karakter">
+              <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                <Users size={14} /> Tokoh kunci
+              </h3>
+              <ul className="mt-2.5 space-y-2.5">
+                {node.characters.map((nc) => {
+                  const ch = CHARACTERS[nc.id]!;
+                  const open = openChar === nc.id;
+                  return (
+                    <li
+                      key={nc.id}
+                      className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5"
+                    >
+                      <img
+                        src={IMG[ch.img]}
+                        alt={`Foto ${ch.name}`}
+                        className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                        loading="lazy"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display text-[13px] font-bold leading-tight text-white">
+                          {ch.name}
+                          {nc.isNew && (
+                            <span className="ml-1.5 rounded-full bg-[#c8ab7226] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--accent)]">
+                              baru
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[var(--dim)]">{ch.actor}</p>
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-white/80">{nc.note}</p>
+                        <button
+                          type="button"
+                          onClick={() => setOpenChar(open ? null : nc.id)}
+                          aria-expanded={open}
+                          className="mt-1 text-[11.5px] font-semibold text-[var(--accent)] hover:underline"
+                        >
+                          {open ? "Tutup profil" : "Profil singkat"}
+                        </button>
+                        {open && <p className="mt-1 text-[12px] leading-relaxed text-[var(--dim)]">{ch.who}</p>}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {node.terms.length > 0 && (
+              <section aria-label="Istilah yang dijelaskan">
+                <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                  <BookOpen size={14} /> Istilah penting
+                </h3>
+                <dl className="mt-2.5 space-y-2">
+                  {node.terms.map((t) => (
+                    <div key={t.term} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5">
+                      <dt className="font-display text-[13px] font-bold" style={{ color: accent }}>
+                        {t.term}
+                      </dt>
+                      <dd className="mt-0.5 text-[12.5px] leading-relaxed text-white/80">{t.plain}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === "koneksi" && (
+          <div className="space-y-4">
+            <section
+              aria-label="Status kanon dan semesta"
+              className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3"
+            >
+              <h3
+                className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em]"
+                style={{ color: canon.color }}
+              >
+                Status kanon · {canon.badge}
+              </h3>
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{canon.explain}</p>
+            </section>
+
+            {LOGIC_NOTE[node.id] && (
+              <section
+                aria-label="Logika benang di peta"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3"
+              >
+                <h3 className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ddd6fe]">
+                  Posisi benang di peta 3D
+                </h3>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{LOGIC_NOTE[node.id]}</p>
+              </section>
+            )}
+
+            {node.connects.length > 0 && (
+              <section aria-label="Nyambung ke mana">
+                <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                  <Link2 size={14} /> Terhubung ke
+                </h3>
+                <div className="mt-2.5 space-y-2">
+                  {node.connects.map((c) => {
+                    const target = nodeById(c.to);
+                    if (!target) return null;
+                    return (
+                      <button
+                        key={c.to + c.label}
+                        type="button"
+                        onClick={() => onJump(c.to)}
+                        className="flex w-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-left transition hover:border-white/25 hover:bg-white/[0.07]"
+                      >
+                        <img
+                          src={IMG[target.poster]}
+                          alt=""
+                          className="h-12 w-9 shrink-0 rounded-md object-cover"
+                          loading="lazy"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="font-display block truncate text-[13px] font-bold text-white">
+                            {target.title}
+                          </span>
+                          <span className="block text-[11.5px] leading-snug text-[var(--dim)]">{c.label}</span>
+                        </span>
+                        <ChevronRight size={15} className="shrink-0 text-[var(--dim)]" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -931,43 +1032,57 @@ function QuizModal({
   };
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#000000b3] p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Kuis cek paham">
-      <section className="rise-in w-[min(34rem,100%)] rounded-xl border border-[var(--border)] bg-[#0a0a0a] p-6 shadow-2xl">
+    <div
+      className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-3 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Kuis cek paham"
+    >
+      <section className="cosmic-glass rise-in w-[min(32rem,100%)] rounded-2xl p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="font-display flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
+          <p className="font-display flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
             <Brain size={15} /> Kuis cek paham
-            {best !== null && <span className="normal-case tracking-normal text-[var(--dim)]">· skor terbaik {best}/{QUIZ.length}</span>}
+            {best !== null && (
+              <span className="normal-case tracking-normal text-[var(--dim)]">
+                · skor terbaik {best}/{QUIZ.length}
+              </span>
+            )}
           </p>
-          <button type="button" aria-label="Tutup kuis" onClick={onClose} className="text-[var(--dim)] transition hover:text-[var(--text)]">
-            <X size={20} />
+          <button
+            type="button"
+            aria-label="Tutup kuis"
+            onClick={onClose}
+            className="rounded-full p-1 text-[var(--dim)] transition hover:bg-white/10 hover:text-white"
+          >
+            <X size={18} />
           </button>
         </div>
 
         {done ? (
           <div className="py-6 text-center">
-            <Trophy size={44} className="mx-auto text-[var(--accent)]" />
+            <Trophy size={40} className="mx-auto text-[var(--accent)]" />
             <h2 className="font-display mt-3 text-3xl font-black">
               {score}/{QUIZ.length}
             </h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[var(--dim)]">
               {score >= 7
-                ? "Sudah kebayang gambar besarnya. Siap lanjut nonton dengan tenang."
+                ? "Gambar besarnya sudah nyambung semua. Siap menonton Doomsday dengan tenang."
                 : score >= 5
-                  ? "Hampir nyambung semua. Buka lagi node yang tadi salah, terutama benang Doom."
-                  : "Belum kebayang, tidak apa-apa. Jalan lagi recap terpandunya pelan-pelan, lalu coba kuisnya lagi."}
+                  ? "Hampir nyambung semua. Buka lagi poster yang tadi terlewat, terutama benang Doom."
+                  : "Tidak masalah kalau masih ada yang terlewat. Ikuti recap terpandunya pelan-pelan, lalu coba kuis ini lagi."}
             </p>
             <div className="mt-5 flex justify-center gap-2">
               <button
                 type="button"
                 onClick={restart}
-                className="font-display rounded-full border border-[var(--border)] px-4 py-2 text-sm font-bold transition hover:border-white/40"
+                className="font-display rounded-full border border-white/15 px-4 py-2 text-xs font-semibold transition hover:border-white/35 hover:bg-white/[0.06]"
               >
                 Ulangi kuis
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="font-display rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110"
+                className="font-display rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
               >
                 Balik ke peta
               </button>
@@ -975,14 +1090,17 @@ function QuizModal({
           </div>
         ) : (
           <>
-            <p className="mt-3 text-xs font-semibold text-[var(--dim)]">
+            <p className="mt-3 text-xs font-medium text-[var(--dim)]">
               Soal {idx + 1} dari {QUIZ.length} · skor sementara {score}
             </p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#262626]">
-              <div className="h-full rounded-full bg-[var(--accent)] transition-all" style={{ width: `${((idx + 1) / QUIZ.length) * 100}%` }} />
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-[var(--accent)] transition-all"
+                style={{ width: `${((idx + 1) / QUIZ.length) * 100}%` }}
+              />
             </div>
-            <h2 className="font-display mt-4 text-lg font-bold leading-snug">{q.q}</h2>
-            <div className="mt-4 space-y-2">
+            <h2 className="font-display mt-4 text-base font-bold leading-snug">{q.q}</h2>
+            <div className="mt-3.5 space-y-2">
               {q.options.map((opt, i) => {
                 const isPicked = picked === i;
                 const isAnswer = i === q.answer;
@@ -993,33 +1111,45 @@ function QuizModal({
                     type="button"
                     onClick={() => pick(i)}
                     aria-label={`Pilihan ${String.fromCharCode(65 + i)}: ${opt}`}
-                    className="w-full rounded-xl border px-4 py-3 text-left text-sm leading-relaxed transition"
+                    className="w-full rounded-xl border px-3.5 py-2.5 text-left text-[13.5px] leading-relaxed transition hover:bg-white/[0.06]"
                     style={{
-                      borderColor: revealed && isAnswer ? "#8fbc9f" : revealed && isPicked ? "#c2848e" : "#333333",
-                      background: revealed && isAnswer ? "#8fbc9f1f" : revealed && isPicked ? "#c2848e1f" : "#111111",
+                      borderColor:
+                        revealed && isAnswer
+                          ? "#8fbc9f"
+                          : revealed && isPicked
+                            ? "#c2848e"
+                            : "rgba(255, 255, 255, 0.12)",
+                      background:
+                        revealed && isAnswer
+                          ? "rgba(143, 188, 159, 0.14)"
+                          : revealed && isPicked
+                            ? "rgba(194, 132, 142, 0.14)"
+                            : "rgba(255, 255, 255, 0.03)",
                     }}
                   >
-                    <span className="font-display mr-2 font-black text-[var(--accent)]">{String.fromCharCode(65 + i)}.</span>
+                    <span className="font-display mr-2 font-bold text-[var(--accent)]">
+                      {String.fromCharCode(65 + i)}.
+                    </span>
                     {opt}
-                    {revealed && isAnswer && <Check size={15} className="ml-2 inline text-[#8fbc9f]" />}
+                    {revealed && isAnswer && <Check size={14} className="ml-2 inline text-[#8fbc9f]" />}
                   </button>
                 );
               })}
             </div>
             {picked !== null && (
               <div className="rise-in mt-4">
-                <p className="rounded-xl bg-[#171717] px-4 py-3 text-sm leading-relaxed text-[#d4d4d4]">
+                <p className="rounded-xl border border-white/[0.07] bg-white/[0.04] px-3.5 py-2.5 text-[13px] leading-relaxed text-white/80">
                   <strong className={picked === q.answer ? "text-[#8fbc9f]" : "text-[#d3a3ab]"}>
-                    {picked === q.answer ? "Bener. " : "Belum tepat. "}
+                    {picked === q.answer ? "Benar. " : "Belum tepat. "}
                   </strong>
                   {q.explain}
                 </p>
                 <button
                   type="button"
                   onClick={next}
-                  className="font-display mt-3 flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:brightness-110"
+                  className="font-display mt-3 flex items-center gap-1 rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
                 >
-                  {idx + 1 >= QUIZ.length ? "Lihat skor" : "Soal berikutnya"} <ChevronRight size={16} />
+                  {idx + 1 >= QUIZ.length ? "Lihat skor" : "Soal berikutnya"} <ChevronRight size={14} />
                 </button>
               </div>
             )}

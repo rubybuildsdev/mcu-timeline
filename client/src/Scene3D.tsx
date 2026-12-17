@@ -74,27 +74,39 @@ export const yearToX = (year: number): number => {
 
 const SLOT_X = (() => {
   const groupOf = (id: string) => CONCURRENT_GROUPS.find((g) => g.ids.includes(id));
-  const slots: { ids: string[]; x: number }[] = [];
+  const sidesOf = (ids: string[]): (1 | -1)[] =>
+    ids.length > 1
+      ? [1, -1]
+      : [ids[0] === "doomsday" ? 1 : MAIN_ORDER.indexOf(ids[0]!) % 2 === 0 ? 1 : -1];
+  const slots: { ids: string[]; sides: (1 | -1)[]; x: number }[] = [];
   const seen = new Set<string>();
   for (const id of MAIN_ORDER) {
     if (id === "loki" || seen.has(id)) continue;
     const group = groupOf(id);
     const ids = group ? group.ids : [id];
     ids.forEach((g) => seen.add(g));
-    slots.push({ ids, x: yearToX(EVENT_YEAR[id] ?? 2028) });
+    slots.push({ ids, sides: sidesOf(ids), x: yearToX(EVENT_YEAR[id] ?? 2028) });
   }
-  const MIN_GAP = 3.35;
+  const gapBetween = (i: number) => {
+    const a = slots[i - 1]!.sides;
+    const b = slots[i]!.sides;
+    return a.some((s) => b.includes(s)) ? 5.15 : 3.45;
+  };
   const firstX = slots[0]!.x;
-  const lastX = slots[slots.length - 1]!.x;
+  const targetLastX = slots[slots.length - 1]!.x;
   for (let iter = 0; iter < 12; iter++) {
     slots[0]!.x = firstX;
     for (let i = 1; i < slots.length; i++) {
-      slots[i]!.x = Math.max(slots[i]!.x, slots[i - 1]!.x + MIN_GAP);
+      slots[i]!.x = Math.max(slots[i]!.x, slots[i - 1]!.x + gapBetween(i));
     }
-    slots[slots.length - 1]!.x = lastX;
+    const endX = Math.max(targetLastX, slots[slots.length - 1]!.x);
+    slots[slots.length - 1]!.x = endX;
     for (let i = slots.length - 2; i >= 0; i--) {
-      slots[i]!.x = Math.min(slots[i]!.x, slots[i + 1]!.x - MIN_GAP);
+      slots[i]!.x = Math.min(slots[i]!.x, slots[i + 1]!.x - gapBetween(i + 1));
     }
+  }
+  for (let i = 1; i < slots.length; i++) {
+    slots[i]!.x = Math.max(slots[i]!.x, slots[i - 1]!.x + gapBetween(i));
   }
   const map = new Map<string, number>();
   for (const slot of slots) for (const id of slot.ids) map.set(id, slot.x);
@@ -137,8 +149,8 @@ export const concurrentGroupOf = (id: string) =>
 export const concurrentX = (ids: string[]) => mainX(ids[0] ?? "");
 
 const OUTSIDE_DOT: Record<string, [number, number]> = {
-  loki: [mainX("endgame"), 12.5],
-  whatif: [mainX("endgame") + 12.2, 12.5],
+  loki: [mainX("endgame"), 13.4],
+  whatif: [mainX("endgame") + 12.2, 13.4],
 };
 export const isOutsideTime = (id: string) => id in OUTSIDE_DOT;
 
@@ -1033,20 +1045,21 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       varying float vDepth;
       void main() {
         float fres = abs(dot(normalize(vNormal), normalize(vView)));
-        float soft = pow(fres, mix(1.7, 0.55, uCore));
+        float soft = pow(fres, mix(1.9, 0.72, uCore));
         float cyc = 0.5 + 0.5 * sin(vUv.x * 0.075 + uPhase + uTime * 0.05);
         vec3 col = mix(uColA, uColB, cyc);
-        float pinkBand = pow(0.5 + 0.5 * sin(vUv.x * 0.043 - 1.7 + uPhase), 2.0);
-        col = mix(col, uColC, pinkBand * 0.55);
-        col = mix(col, vec3(1.0), uCore * (0.42 + 0.52 * fres));
-        float flow = pow(0.5 + 0.5 * sin((vUv.x - uTime * uFlow) * 1.3 + uPhase), 3.0);
+        float band = pow(0.5 + 0.5 * sin(vUv.x * 0.043 - 1.7 + uPhase), 2.0);
+        col = mix(col, uColC, band * 0.55);
+        float fibers = 0.62 + 0.38 * sin(vUv.y * 31.4159 + sin(vUv.x * 0.34 - uTime * uFlow * 0.55 + uPhase) * 2.6);
+        col = mix(col, vec3(1.0), uCore * (0.22 + 0.42 * fres) * fibers);
+        float flow = pow(0.5 + 0.5 * sin((vUv.x - uTime * uFlow) * 1.15 + uPhase), 3.0);
         float ripple = pow(
-          0.5 + 0.5 * sin(vUv.x * 2.9 - uTime * uFlow * 2.1 + sin(vUv.y * 6.2831) * 1.4),
+          0.5 + 0.5 * sin(vUv.x * 2.6 - uTime * uFlow * 1.9 + sin(vUv.y * 12.566) * 1.6),
           4.0
         );
-        float pulse = 0.92 + 0.08 * sin(uTime * 1.4 + uPhase + vUv.x * 0.06);
-        float brightness = (0.85 + 0.32 * flow * (0.35 + 0.65 * uCore) + 0.1 * ripple) * pulse;
-        float alpha = uOpacity * soft * pulse * (0.82 + 0.28 * flow);
+        float pulse = 0.93 + 0.07 * sin(uTime * 1.3 + uPhase + vUv.x * 0.05);
+        float brightness = (0.76 + 0.26 * flow * (0.3 + 0.7 * uCore) + 0.14 * ripple) * fibers * pulse;
+        float alpha = uOpacity * soft * pulse * (0.78 + 0.22 * flow) * mix(1.0, fibers, 0.42);
         alpha *= 1.0 - smoothstep(230.0, 430.0, vDepth);
         gl_FragColor = vec4(col * brightness, alpha);
       }
@@ -1143,6 +1156,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       opts: {
         particles?: number;
         tendrils?: number;
+        filaments?: number;
         flowSpeed?: number;
         intensity?: number;
         noTaper?: boolean;
@@ -1154,14 +1168,22 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       const flowSpeed = opts.flowSpeed ?? 2.6;
       const intensity = opts.intensity ?? 1;
       const length = curve.getLength();
-      const fatScale = Math.min(radius / 0.52, 1.5);
+      const fatScale = Math.min(radius / 0.52, 1.85);
+      const isThick = radius >= 1.0;
 
-      const layers: { r: number; opacity: number; core: number; order: number }[] = [
-        { r: radius * 3.6, opacity: 0.08 * intensity, core: 0, order: 1 },
-        { r: radius * 2.4, opacity: 0.14 * intensity, core: 0.12, order: 2 },
-        { r: radius * 1.5, opacity: 0.27 * intensity, core: 0.35, order: 3 },
-        { r: radius * 0.85, opacity: 0.98 * intensity, core: 1, order: 4 },
-      ];
+      const layers: { r: number; opacity: number; core: number; order: number }[] = isThick
+        ? [
+            { r: radius * 2.25, opacity: 0.055 * intensity, core: 0, order: 1 },
+            { r: radius * 1.55, opacity: 0.11 * intensity, core: 0.14, order: 2 },
+            { r: radius * 1.02, opacity: 0.25 * intensity, core: 0.38, order: 3 },
+            { r: radius * 0.52, opacity: 0.76 * intensity, core: 0.9, order: 4 },
+          ]
+        : [
+            { r: radius * 3.0, opacity: 0.055 * intensity, core: 0, order: 1 },
+            { r: radius * 1.95, opacity: 0.11 * intensity, core: 0.12, order: 2 },
+            { r: radius * 1.22, opacity: 0.22 * intensity, core: 0.34, order: 3 },
+            { r: radius * 0.66, opacity: 0.74 * intensity, core: 0.9, order: 4 },
+          ];
       const tubular = Math.round(THREE.MathUtils.clamp(length * 0.9, 260, 560));
       for (const layer of layers) {
         const mesh = new THREE.Mesh(
@@ -1172,17 +1194,17 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         scene.add(mesh);
       }
 
-      const tendrilColors = ["#e0e7ff", "#c4b5fd", "#ddd6fe"];
+      const tendrilColors = [palette.a, palette.b, palette.c, "#ffffff"];
       const tendrilMats = tendrilColors.map((color, i) => {
         const mat = new THREE.MeshBasicMaterial({
           color: new THREE.Color(color),
           transparent: true,
-          opacity: 0.15,
+          opacity: 0.22,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
           fog: true,
         });
-        flickerMats.push({ mat, base: 0.15 * intensity, phase: i * 2.1 + Math.random() * 2, speed: 1.6 + i * 0.5 });
+        flickerMats.push({ mat, base: (i === 3 ? 0.32 : 0.24) * intensity, phase: i * 1.7 + Math.random() * 2, speed: 1.5 + i * 0.45 });
         return mat;
       });
 
@@ -1236,10 +1258,13 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         addTendril(p, dir, len, 0.022 * fatScale + 0.008, i, 0);
       }
 
-      const filamentCount = radius > 0.8 ? 2 : 1;
+      const filamentCount = opts.filaments ?? (radius >= 1.0 ? 9 : radius >= 0.5 ? 4 : 2);
       for (let f = 0; f < filamentCount; f++) {
-        const phase = Math.random() * Math.PI * 2;
+        const phase = (f / Math.max(filamentCount, 1)) * Math.PI * 2 + Math.random() * 0.6;
         const ampPhase = Math.random() * Math.PI * 2;
+        const freq = 0.14 + (f % 4) * 0.075;
+        const dirSign = f % 2 === 0 ? 1 : -1;
+        const bandMul = isThick ? 0.52 + (f % 3) * 0.24 : 0.68;
         const pts: THREE.Vector3[] = [];
         const samples = Math.round(THREE.MathUtils.clamp(length * 0.55, 110, 340));
         const frames = curve.computeFrenetFrames(samples, false);
@@ -1248,9 +1273,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           const p = curve.getPointAt(u);
           const normal = frames.normals[Math.min(i, samples)]!;
           const binormal = frames.binormals[Math.min(i, samples)]!;
-          const theta = u * length * 0.32 + phase + Math.sin(u * 22 + phase) * 0.7;
-          const taper = Math.min(1, Math.min(u, 1 - u) * 16);
-          const amp = radius * (0.72 + 0.34 * Math.sin(u * length * 0.21 + ampPhase)) * taper;
+          const theta = dirSign * (u * length * freq + phase) + Math.sin(u * 18 + phase) * 0.75;
+          const taper = opts.noTaper ? 1 : Math.min(1, Math.min(u, 1 - u) * 14);
+          const amp = radius * (bandMul + 0.36 * Math.sin(u * length * 0.14 + ampPhase)) * taper;
           pts.push(
             p
               .clone()
@@ -1262,13 +1287,15 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const mesh = new THREE.Mesh(
           energyTubeGeometry(
             filamentCurve,
-            0.026 * fatScale + 0.01,
+            (isThick ? 0.042 : 0.03) * fatScale + 0.012,
             Math.round(THREE.MathUtils.clamp(length * 0.8, 200, 560)),
             5,
+            !opts.noTaper && !opts.noTaperStart,
+            !opts.noTaper,
           ),
           tendrilMats[f % tendrilMats.length]!,
         );
-        mesh.renderOrder = 3;
+        mesh.renderOrder = 4;
         scene.add(mesh);
       }
 
@@ -1330,127 +1357,149 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       }
     };
 
-    const STREAM_PALETTE: EnergyPalette = { a: "#93a5f5", b: "#a78bfa", c: "#c4b5fd" };
-    const MAIN_PALETTE = STREAM_PALETTE;
+    const MAIN_PALETTE: EnergyPalette = { a: "#7dd3fc", b: "#a78bfa", c: "#e0e7ff" };
+    const STREAM_PALETTE: EnergyPalette = { a: "#818cf8", b: "#a78bfa", c: "#c4b5fd" };
+    const LOKI_PALETTE: EnergyPalette = { a: "#10b981", b: "#34d399", c: "#fde68a" };
+    const CROSSOVER_PALETTE: EnergyPalette = { a: "#f59e0b", b: "#fbbf24", c: "#fef08a" };
     const FOX_PALETTE = STREAM_PALETTE;
     const FF_PALETTE = STREAM_PALETTE;
-    const OUTSIDE_PALETTE = STREAM_PALETTE;
+    const OUTSIDE_PALETTE = LOKI_PALETTE;
 
     const mainCurve = new THREE.CatmullRomCurve3(
       Array.from({ length: 201 }, (_, i) => {
         const x = -800 + (1600 * i) / 200;
-        return new THREE.Vector3(x, TIMELINE_Y + Math.sin(i * 0.3) * 0.24, -0.9);
+        return new THREE.Vector3(x, TIMELINE_Y + Math.sin(i * 0.26) * 0.34 + Math.cos(i * 0.11) * 0.16, -0.9);
       }),
     );
-    addEnergyStream(mainCurve, 1.05, MAIN_PALETTE, {
-      particles: 46,
-      tendrils: 6,
-      flowSpeed: 3.0,
+    addEnergyStream(mainCurve, 1.35, MAIN_PALETTE, {
+      particles: 56,
+      tendrils: 22,
+      filaments: 9,
+      flowSpeed: 2.6,
+      intensity: 0.96,
       noTaper: true,
       focusU: 0.5,
       particleSpan: [0.36, 0.64],
     });
 
-    const curveOf = (pts: [number, number][], z = -1.1) =>
+    const curveOf = (pts: [number, number][], z = -1.25) =>
       new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, z)), false, "catmullrom", 0.35);
 
     const dpwX = mainX("dpw");
-    const foxCurve = curveOf([
-      [-196, 10], [-178, 16], [-156, 19], [-138, 20.2], [-120, 20.6],
-      [-102, 20.6], [-78, 19.6], [-52, 18], [-26, 15.5], [-6, 12],
-      [14, 8], [30, 4.2], [dpwX - 4, 1.3], [dpwX + 3, 0.15],
-    ]);
-    addEnergyStream(foxCurve, 0.55, FOX_PALETTE, {
-      particles: 16,
-      tendrils: 2,
-      intensity: 0.9,
-    });
+    const doomsdayX = mainX("doomsday");
+    const spideyX = mainX("nowayhome");
+    const avengersX = mainX("avengers1");
+    const endgameX = mainX("endgame");
 
-    const wadeCurve = curveOf([
-      [-14, 10], [-2, 6], [14, 3.2], [32, 1.2], [dpwX + 3, 0.1],
+    const foxCurve = curveOf([
+      [-198, 12], [-178, 16.5], [-156, 19], [-138, 20.2], [-120, 20.6],
+      [-102, 20.6], [-64, 20.3], [-16, 20.0], [36, 19.9], [92, 19.8],
+      [doomsdayX, 19.8], [doomsdayX + 26, 20.1],
     ]);
-    addEnergyStream(wadeCurve, 0.4, STREAM_PALETTE, {
-      particles: 5,
-      tendrils: 2,
-      intensity: 0.88,
+    addEnergyStream(foxCurve, 0.6, FOX_PALETTE, {
+      particles: 18,
+      tendrils: 6,
+      filaments: 4,
+      intensity: 0.72,
     });
 
     const ffCurve = curveOf([
-      [98, -0.1], [104, -2], [108, -8], [114, -15], [120, -19.5],
-      [126, -20.6], [132, -19], [137, -13], [140, -6], [143, -1.5],
-      [147, -0.15],
+      [96, -0.35], [103, -4.5], [111, -13.2], [119, -19.2],
+      [126, -20.6], [140, -20.5], [doomsdayX, -20.2], [doomsdayX + 26, -19.8],
     ]);
-    addEnergyStream(ffCurve, 0.55, FF_PALETTE, {
-      particles: 10,
-      tendrils: 3,
-      intensity: 0.9,
+    addEnergyStream(ffCurve, 0.6, FF_PALETTE, {
+      particles: 12,
+      tendrils: 5,
+      filaments: 4,
+      intensity: 0.72,
     });
 
-    const spideyX = mainX("nowayhome");
     const tobeyCurve = curveOf(
       [
-        [spideyX - 14, 0.1], [spideyX - 8, 2.2], [spideyX - 4, 9], [spideyX, 14.5],
-        [spideyX + 4, 9], [spideyX + 8, 2.2], [spideyX + 14, 0.1],
+        [spideyX - 18, 0.35], [spideyX - 10, 5.2], [spideyX - 4, 12.2],
+        [spideyX, 14.5], [spideyX + 10, 15.2], [spideyX + 26, 15.6],
       ],
-      -1.0,
+      -1.2,
     );
-    addEnergyStream(tobeyCurve, 0.42, STREAM_PALETTE, {
+    addEnergyStream(tobeyCurve, 0.32, STREAM_PALETTE, {
       particles: 6,
-      tendrils: 2,
-      intensity: 0.88,
+      tendrils: 3,
+      filaments: 2,
+      intensity: 0.66,
     });
     const andrewCurve = curveOf(
       [
-        [spideyX - 13, -0.1], [spideyX - 7.5, -2.4], [spideyX - 4, -8.5], [spideyX, -13.5],
-        [spideyX + 4, -8.5], [spideyX + 7.5, -2.4], [spideyX + 13, -0.1],
+        [spideyX - 17, -0.35], [spideyX - 9, -5.0], [spideyX - 4, -11.5],
+        [spideyX, -13.5], [spideyX + 10, -14.2], [spideyX + 26, -14.6],
       ],
-      -1.0,
+      -1.2,
     );
-    addEnergyStream(andrewCurve, 0.42, STREAM_PALETTE, {
+    addEnergyStream(andrewCurve, 0.32, STREAM_PALETTE, {
       particles: 6,
-      tendrils: 2,
-      intensity: 0.88,
+      tendrils: 3,
+      filaments: 2,
+      intensity: 0.66,
     });
 
-    const branchArc = (cx: number, depth: number, palette: EnergyPalette) => {
+    const openBranchDown = (cx: number, depth: number, palette: EnergyPalette) => {
       const arc = curveOf([
-        [cx - 11, -0.1], [cx - 6.5, depth * 0.28], [cx - 3.5, depth * 0.78], [cx, depth],
-        [cx + 3.5, depth * 0.78], [cx + 6.5, depth * 0.28], [cx + 11, -0.1],
-      ], -1.05);
-      addEnergyStream(arc, 0.44, palette, { particles: 6, tendrils: 2, intensity: 0.88 });
+        [cx - 12, -0.35], [cx - 6.5, depth * 0.36], [cx - 3.2, depth * 0.85],
+        [cx, depth], [cx + 10, depth * 1.03], [cx + 24, depth * 1.05],
+      ], -1.25);
+      addEnergyStream(arc, 0.32, palette, { particles: 6, tendrils: 3, filaments: 2, intensity: 0.66 });
     };
-    branchArc(mainX("homecoming"), -14, STREAM_PALETTE);
-    branchArc(mainX("infinitywar"), -17.5, STREAM_PALETTE);
+    openBranchDown(mainX("homecoming"), -14, STREAM_PALETTE);
+    openBranchDown(mainX("infinitywar"), -17.5, STREAM_PALETTE);
     addEnergyStream(
       curveOf([
-        [yearToX(2020) - 10, -5.5], [yearToX(2020) - 5, -10.5],
-        [yearToX(2020), -13.5], [yearToX(2020) + 5, -10.5],
-        [yearToX(2020) + 10, -5.5],
-      ], -1.05),
-      0.4, STREAM_PALETTE, { particles: 5, tendrils: 2, intensity: 0.8 },
+        [yearToX(2020) - 12, -12.8], [yearToX(2020) - 5, -13.3],
+        [yearToX(2020), -13.5], [yearToX(2020) + 12, -13.7],
+      ], -1.25),
+      0.3, STREAM_PALETTE, { particles: 4, tendrils: 2, filaments: 2, intensity: 0.56 },
     );
 
-    const endgameX = mainX("endgame");
     const outsideCurve = curveOf([
-      [endgameX - 7, 0.1], [endgameX - 3, 1.6], [endgameX - 0.8, 5.5],
-      [endgameX, 12.5], [endgameX + 6.1, 13.2], [endgameX + 12.2, 12.5],
-      [endgameX + 17, 13.8], [endgameX + 22, 16.5],
-    ], -1.05);
-    addEnergyStream(outsideCurve, 0.5, OUTSIDE_PALETTE, {
-      particles: 8,
-      tendrils: 3,
-      intensity: 0.95,
+      [avengersX, 0.45], [avengersX + 3.5, 4.5], [avengersX + 8.5, 11.4],
+      [avengersX + 18, 13.2], [(avengersX + endgameX) * 0.5, 13.3],
+      [endgameX - 8, 13.4], [endgameX, 13.4], [endgameX + 6.1, 13.6],
+      [endgameX + 12.2, 13.4], [endgameX + 20, 14.4], [endgameX + 28, 15.6],
+    ], -1.35);
+    addEnergyStream(outsideCurve, 0.6, OUTSIDE_PALETTE, {
+      particles: 12,
+      tendrils: 4,
+      filaments: 4,
+      intensity: 0.78,
     });
 
-    const addStrandLabel = (text: string, color: string, x: number, y: number, scale = 1, z = -0.6, opacity = 0.72) => {
+    const addCrossoverBridge = (pts: [number, number][]) => {
+      addEnergyStream(curveOf(pts, -1.42), 0.3, CROSSOVER_PALETTE, {
+        particles: 5,
+        tendrils: 2,
+        filaments: 2,
+        flowSpeed: 3.4,
+        intensity: 0.74,
+      });
+    };
+    addCrossoverBridge([[dpwX, 19.8], [dpwX - 1.4, 10.5], [dpwX + 0.6, 0.45]]);
+    addCrossoverBridge([[spideyX, 14.5], [spideyX + 0.8, 7.2], [spideyX, 0.45]]);
+    addCrossoverBridge([[spideyX, -13.5], [spideyX - 0.8, -6.8], [spideyX, -0.45]]);
+    addCrossoverBridge([[doomsdayX - 5, 19.8], [doomsdayX - 2.2, 10.4], [doomsdayX, 0.5]]);
+    addCrossoverBridge([[doomsdayX - 4, -20.2], [doomsdayX - 1.6, -10.2], [doomsdayX, -0.5]]);
+
+    const addStrandLabel = (text: string, color: string, x: number, y: number, scale = 1, z = -0.6, opacity = 0.84) => {
       const canvas = document.createElement("canvas");
       canvas.width = 1100;
       canvas.height = 110;
       const g = canvas.getContext("2d")!;
-      g.fillStyle = "rgba(0,0,0,0.32)";
+      g.fillStyle = "rgba(4,6,14,0.82)";
       g.beginPath();
       g.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 24);
       g.fill();
+      g.strokeStyle = color;
+      g.globalAlpha = 0.38;
+      g.lineWidth = 3;
+      g.stroke();
+      g.globalAlpha = 1;
       g.textAlign = "center";
       g.fillStyle = color;
       g.font = "800 44px Archivo, system-ui, sans-serif";
@@ -1462,16 +1511,17 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       );
       sprite.scale.set(24 * scale, 2.4 * scale, 1);
       sprite.position.set(x, y, z);
-      sprite.renderOrder = 9;
+      sprite.renderOrder = 10;
       scene.add(sprite);
     };
-    addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943—2028", "#ddd6fe", -182, 3.6, 0.58, 1.6);
+    addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943–2028", "#ddd6fe", -182, 4.1, 0.58, 1.6);
     addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -129, 34.5, 0.66);
     addStrandLabel("BRANCH FANTASTIC FOUR · BUMI-828", "#ddd6fe", 126, -31.5, 0.62);
     addStrandLabel("SPIDER-MAN TOBEY · ANDREW", "#ddd6fe", spideyX, -17.8, 0.5);
-    addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#ddd6fe", endgameX + 6.1, 8.6, 0.52);
+    addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#6ee7b7", endgameX + 6.1, 15.2, 0.5, 0.6, 0.9);
+    addStrandLabel("JEMBATAN INCURSION · DOOMSDAY", "#fde68a", doomsdayX - 5, 11.4, 0.44, 0.6, 0.88);
     for (const group of CONCURRENT_GROUPS) {
-      addStrandLabel(group.label, "#ddd6fe", concurrentX(group.ids), 0, 0.5, 1.8);
+      addStrandLabel(group.label, "#f5f3ff", concurrentX(group.ids), 0, 0.48, 1.8, 0.94);
     }
 
     for (const sideSign of [1, -1]) {
@@ -1522,52 +1572,52 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     }
 
     addEnergyStream(
-      curveOf([[-120, 20.6], [-110, 23.5], [-98, 25.5], [-86, 26]]),
-      0.26, STREAM_PALETTE,
-      { particles: 3, tendrils: 0, intensity: 0.4, noTaperStart: true },
+      curveOf([[-120, 20.6], [-110, 23.6], [-98, 25.6], [-86, 26.2]]),
+      0.3, STREAM_PALETTE,
+      { particles: 3, tendrils: 0, filaments: 1, intensity: 0.42, noTaperStart: true },
     );
     addStrandLabel("CABANG LAMA MEMUDAR · RESET DOFP", "#ddd6fe", -112, 28.8, 0.42, -0.6, 0.6);
     addEnergyStream(
-      curveOf([[-102, 20.6], [-96, 23.8], [-89, 24.2], [-82, 19.8]]),
-      0.24, STREAM_PALETTE,
-      { particles: 3, tendrils: 0, intensity: 0.7 },
+      curveOf([[-102, 20.6], [-96, 23.9], [-89, 24.3], [-82, 20.5]]),
+      0.28, STREAM_PALETTE,
+      { particles: 3, tendrils: 0, filaments: 1, intensity: 0.68 },
     );
     addStrandLabel("WADE MENGUBAH MASA LALU", "#ddd6fe", -88, 27.2, 0.42, -0.6, 0.6);
     const whatifDot = dotPosition("whatif");
-    for (const [ex, ey] of [[33, 19.5], [40, 20.8], [48, 19.8]] as const) {
+    for (const [ex, ey] of [[whatifDot.x - 3, 20.5], [whatifDot.x + 4, 21.6], [whatifDot.x + 11, 20.8]] as const) {
       addEnergyStream(
         curveOf([
           [whatifDot.x, whatifDot.y],
-          [(whatifDot.x + ex) / 2, (whatifDot.y + ey) / 2 + 1.6],
+          [(whatifDot.x + ex) / 2, (whatifDot.y + ey) / 2 + 1.4],
           [ex, ey],
         ]),
-        0.2, STREAM_PALETTE,
-        { particles: 2, tendrils: 0, intensity: 0.65, noTaperStart: true },
+        0.24, STREAM_PALETTE,
+        { particles: 2, tendrils: 0, filaments: 1, intensity: 0.62, noTaperStart: true },
       );
     }
 
     const lokiPos = positions.get("loki")!;
     const lokiHaloMat = new THREE.SpriteMaterial({
       map: dot,
-      color: new THREE.Color("#fde68a"),
+      color: new THREE.Color("#34d399"),
       transparent: true,
       depthWrite: false,
-      opacity: 0.3,
+      opacity: 0.24,
       blending: THREE.AdditiveBlending,
       fog: false,
     });
     const lokiHalo = new THREE.Sprite(lokiHaloMat);
     lokiHalo.scale.set(23, 23, 1);
-    lokiHalo.position.set(lokiPos.x, lokiPos.y, -0.5);
+    lokiHalo.position.set(lokiPos.x, lokiPos.y, -0.7);
     lokiHalo.renderOrder = 2;
     scene.add(lokiHalo);
-    mistSprites.push({ mat: lokiHaloMat, base: 0.3, phase: 0 });
-    const grip = { x: lokiPos.x, y: lokiPos.y - 4.0 };
-    const gripStrand = (pts: [number, number][], finger = 0) => {
+    mistSprites.push({ mat: lokiHaloMat, base: 0.24, phase: 0 });
+    const grip = { x: lokiPos.x, y: lokiPos.y - 4.3 };
+    const gripStrand = (pts: [number, number][], finger = 0, z = -2.1) => {
       addEnergyStream(
-        curveOf([[grip.x + finger, grip.y], ...pts], -0.55),
-        0.3, STREAM_PALETTE,
-        { particles: 7, tendrils: 2, intensity: 1.05, noTaperStart: true },
+        curveOf([[grip.x + finger, grip.y], ...pts], z),
+        0.28, LOKI_PALETTE,
+        { particles: 4, tendrils: 1, filaments: 1, intensity: 0.46, noTaperStart: true },
       );
     };
     const foxDot = dotPosition("xmen-sequels");
@@ -1576,30 +1626,38 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     const yfnDot = dotPosition("yfnspidey");
     const ffDot = dotPosition("ff");
     const helstromDot = dotPosition("helstrom");
-    gripStrand([[grip.x - 16, grip.y + 3.5], [-30, 19], [-70, 20.4], [foxDot.x, foxDot.y]], -1.1);
-    gripStrand([[grip.x + 9, grip.y + 1.5], [raimiDot.x - 4, raimiDot.y + 1.5], [raimiDot.x, raimiDot.y]], 1.1);
-    gripStrand([[grip.x + 5, grip.y - 5], [raimiDot.x - 6, -8], [raimiDot.x, -13.5]], 0.55);
-    gripStrand([[grip.x - 6, grip.y - 6], [zombiesDot.x + 8, -10], [zombiesDot.x, zombiesDot.y]], -0.55);
-    gripStrand([[grip.x - 10, grip.y - 4], [yfnDot.x + 14, -9], [yfnDot.x, yfnDot.y]], -0.85);
-    gripStrand([[grip.x + 22, grip.y + 6], [80, 17], [112, 2], [ffDot.x, ffDot.y + 6], [ffDot.x, ffDot.y]], 1.4);
-    gripStrand([[grip.x - 3, grip.y - 5.5], [helstromDot.x + 4, -9], [helstromDot.x, helstromDot.y]], -0.25);
-    gripStrand([[grip.x, grip.y - 4.5], [grip.x, 4], [grip.x, 0.4]], 0);
+    const blipCorridorX = (mainX("infinitywar") + endgameX) * 0.5;
+    const lowerCorridorBranch = (pts: [number, number][]) => {
+      addEnergyStream(
+        curveOf([[blipCorridorX, -21.8], ...pts], -2.25),
+        0.24, LOKI_PALETTE,
+        { particles: 3, tendrils: 1, filaments: 1, intensity: 0.44, noTaperStart: true },
+      );
+    };
+    gripStrand([[grip.x - 18, 22.8], [-35, 22.6], [-78, 21.8], [foxDot.x, foxDot.y]], -1.1);
+    gripStrand([[grip.x + 12, 16.4], [raimiDot.x - 3, 15.8], [raimiDot.x + 10, 15.2]], 1.0);
+    gripStrand([[grip.x + 26, 22.6], [doomsdayX + 18, 22.2], [doomsdayX + 24, 2], [doomsdayX + 18, -19.8], [ffDot.x + 14, -20.5]], 1.35, -2.25);
+    gripStrand([[grip.x - 2.5, 13.4], [blipCorridorX, 12.2], [blipCorridorX, 0], [blipCorridorX, -21.8]], -0.45, -2.2);
+    lowerCorridorBranch([[zombiesDot.x + 6, -21.2], [zombiesDot.x, zombiesDot.y]]);
+    lowerCorridorBranch([[yfnDot.x + 10, -21.5], [yfnDot.x, yfnDot.y]]);
+    lowerCorridorBranch([[helstromDot.x + 3, -18.8], [helstromDot.x, helstromDot.y]]);
+    lowerCorridorBranch([[raimiDot.x - 6, -21.4], [raimiDot.x + 6, -14.1]]);
     const gripGlowMat = new THREE.SpriteMaterial({
       map: dot,
-      color: new THREE.Color("#fef3c7"),
+      color: new THREE.Color("#a7f3d0"),
       transparent: true,
       depthWrite: false,
-      opacity: 0.85,
+      opacity: 0.58,
       blending: THREE.AdditiveBlending,
       fog: false,
     });
     const gripGlow = new THREE.Sprite(gripGlowMat);
-    gripGlow.scale.set(6.2, 6.2, 1);
-    gripGlow.position.set(grip.x, grip.y, 0.4);
+    gripGlow.scale.set(4.8, 4.8, 1);
+    gripGlow.position.set(grip.x, grip.y, -0.15);
     gripGlow.renderOrder = 7;
     scene.add(gripGlow);
-    mistSprites.push({ mat: gripGlowMat, base: 0.85, phase: 1.3 });
-    addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#fde68a", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
+    mistSprites.push({ mat: gripGlowMat, base: 0.58, phase: 1.3 });
+    addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#6ee7b7", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
 
     const edgeMats: { from: string; to: string; mat: THREE.MeshBasicMaterial }[] = [];
     const connectedTo = new Map<string, Set<string>>();
@@ -1713,13 +1771,13 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
           new THREE.Vector3(xOff * 0.35, stemStart + side * 0.32, -0.04),
         ]);
       const connectorLayers: { r: number; opacity: number; core: number }[] = [
-        { r: 0.24, opacity: 0.16, core: 0.2 },
-        { r: 0.1, opacity: 0.72, core: 0.9 },
+        { r: 0.22, opacity: 0.14, core: 0.15 },
+        { r: 0.065, opacity: 0.36, core: 0.45 },
       ];
       for (const layer of connectorLayers) {
         const mat = makeEnergyMaterial(palette, layer.opacity, layer.core, 2.2);
         const tube = new THREE.Mesh(
-          energyTubeGeometry(connectorCurve(0), layer.r, 40, 10, false, false),
+          energyTubeGeometry(connectorCurve(0), layer.r, 40, 10, true, true),
           mat,
         );
         tube.renderOrder = 4;
