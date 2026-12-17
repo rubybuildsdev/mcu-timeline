@@ -54,7 +54,6 @@ export function App() {
   const [localVisited, setLocalVisited] = useState<Set<string>>(new Set());
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Dropdown atas tertutup saat klik di luar atau tekan Escape.
   useEffect(() => {
     if (!openDropdown) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -169,11 +168,10 @@ export function App() {
         onSelect={(id) => selectNode(id)}
       />
 
-      {/* Bilah kontrol atas: dropdown Menu + dropdown Benang + progres ringkas */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-3 pt-safe sm:px-4">
         <div className="mt-2.5 flex items-start justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-2">
-            {/* Dropdown Menu */}
+
             <div ref={menuRef} className="relative">
               <button
                 type="button"
@@ -276,7 +274,6 @@ export function App() {
               )}
             </div>
 
-            {/* Dropdown Benang */}
             <div ref={threadRef} className="relative">
               <button
                 type="button"
@@ -353,7 +350,6 @@ export function App() {
             </div>
           </div>
 
-          {/* Progres ringkas */}
           <div
             className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-[#000000a6] py-1.5 pl-3.5 pr-1.5 text-xs shadow-lg backdrop-blur-md"
             aria-label={`Judul terlewat dibuka ${missedDone} dari ${missedTotal}`}
@@ -381,7 +377,6 @@ export function App() {
         </div>
       </header>
 
-      {/* Kartu sambutan */}
       {showWelcome && (
         <section
           className={`rise-in scroll-thin absolute left-3 top-20 z-20 w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl border border-[var(--border)] bg-[#0a0a0ae6] p-5 shadow-2xl backdrop-blur sm:left-5 ${
@@ -428,7 +423,6 @@ export function App() {
         </section>
       )}
 
-      {/* Kartu tur terpandu */}
       {tourStep !== null && (
         <section
           aria-label="Recap terpandu"
@@ -499,7 +493,6 @@ export function App() {
         </section>
       )}
 
-      {/* Legenda logika benang */}
       {legendOpen && (
         <section
           aria-label="Legenda logika benang timeline"
@@ -555,7 +548,6 @@ export function App() {
         </section>
       )}
 
-      {/* Panel detail node */}
       {selected && (
         <aside
           ref={panelRef}
@@ -572,7 +564,6 @@ export function App() {
         </aside>
       )}
 
-      {/* Strip poster bawah, bisa diturunkan buat memberi ruang penuh ke peta */}
       <div
         className={`absolute inset-x-0 bottom-0 z-20 transition-transform duration-500 ease-in-out motion-reduce:transition-none ${
           stripOpen ? "translate-y-0" : "translate-y-[calc(100%-3rem)]"
@@ -651,8 +642,6 @@ export function App() {
   );
 }
 
-// Tanda logika timeline di panel: kejadian barengan berbagi satu titik
-// waktu di garis utama (bukan branch), Loki/What If...? di luar waktu.
 const CONCURRENT_IDS = new Set([
   "ironman2", "hulk2008", "thor1", "civilwar", "blackwidow", "antwasp", "infinitywar",
 ]);
@@ -666,7 +655,6 @@ function badgeLabel(node: { id: string; kind: string }, threadName: string): str
   return base;
 }
 
-// Catatan logika benang buat node yang jadi contoh aturannya di peta.
 const LOGIC_NOTE: Record<string, string> = {
   loki: "Di peta, Loki adalah titik pegangan semua cabang: untaian tipis dari posternya mengalir ke branch Fox, Tobey, Andrew, Zombies, Friendly Neighborhood, dan Fantastic Four. Itu akhir serialnya — semua cabang timeline tetap hidup karena dipegang Loki di ujung waktu, bukan lagi dirapikan TVA dengan cara memangkasnya.",
   "xmen-sequels":

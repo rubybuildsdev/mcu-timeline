@@ -12,66 +12,8 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-// Logika timeline persis aturan serial Loki:
-// - SATU timeline utama (Sacred Timeline) berisi semua kejadian MCU urut
-//   KRONOLOGIS waktu cerita (bukan urutan rilis; acuan
-//   roadtodoomsday.com/timeline), dari Captain America: The First Avenger
-//   (1943–45) paling kiri sampai Doomsday di ujung kanan. Poster film MCU
-//   bergantian di atas dan di bawah garis utama supaya lega, tanpa titik
-//   node di garisnya — posisi film ditandai poster yang menyatu ke aliran.
-// - Kejadian di waktu yang sama di semesta yang sama BUKAN branch
-//   (keputusan 1A): posternya ditumpuk vertikal berlapis di titik waktu
-//   yang sama di garis utama, label tahun sama, bertanda "kejadian
-//   barengan" — Iron Man 2/Incredible Hulk/Thor (~2011, minggu yang
-//   sama), Civil War/Black Widow (2016), Ant-Man and the Wasp/Infinity
-//   War (2018).
-// - Film rentang panjang titiknya di kejadian utamanya (2A): Captain
-//   America di 1943–45, Eternals di 2023 sesudah Falcon; flashback
-//   ribuan tahunnya dijelaskan di panel, bukan digambar memanjang.
-// - Loki dan What If...? di luar waktu (3A): cabang khusus melayang di
-//   ATAS garis utama, menyambung ke titik Endgame tempat Loki kabur,
-//   sewarna dengan semua benang; bedanya dibaca dari badge "Di luar waktu".
-// - Branch BUKAN benang cerita dan BUKAN rel sejajar penuh (keputusan
-//   1A): branch hanya SEGMENT lengkungan yang menyimpang lalu menyambung
-//   kembali ke Sacred Timeline di titik masuknya. Di luar segmen itu
-//   hanya ada satu garis utama yang dominan. X-Men mulai dari KIRI
-//   sebagai semesta Fox terpisah (2A: X-Men '97, X-Men 2000, sekuel,
-//   Deadpool/Logan urut di branch-nya), lalu branch-nya melengkung turun
-//   menyambung di Deadpool & Wolverine — bukan ditaruh di kanan seolah
-//   sesudah Endgame. Fantastic Four, Spider-Man Tobey/Andrew, Friendly
-//   Neighborhood, dan Zombies juga segmen pendek di titik sambungnya.
-// - Tiap poster membawa badge status kanon (3A): Kanon MCU, Semesta
-//   lain, Di luar waktu, atau Animasi + status semestanya.
-// - Empat benang cerita hanya jadi warna bingkai poster dan filter,
-//   bukan garis. Garis korelasi hanya muncul saat node diklik.
-// - Loki jadi titik pegangan semua branch (grill-me 1A): untaian tipis
-//   sewarna mengalir dari poster Loki ke tiap branch (Fox, Tobey,
-//   Andrew, Zombies, Friendly Neighborhood, Fantastic Four), seperti
-//   akhir serialnya saat Loki duduk memegang semua cabang timeline.
-// - Jarak branch dari garis utama = tingkat penyimpangan (2A): garis
-//   batas merah tipis (red line) sejajar garis utama di y = +/-21;
-//   branch yang menyentuh/melewatinya rawan incursion (Fox di atas,
-//   Fantastic Four di bawah yang paling jauh).
-// - Sub-branch kecil di titik reset (3A): cabang lama Fox memudar
-//   sesudah Days of Future Past mereset timeline-nya, Wade mengubah
-//   masa lalunya jadi lengkungan kecil yang menyambung lagi, dan
-//   What If...? bercabang kecil-kecil per episode/kelompok.
-// - Jarak antar-node proporsional jarak tahun kejadian (4A): awal
-//   renggang (1943-1995-2010), akhir rapat (2024-2028), dengan
-//   penanda era; jarak minimum dijaga supaya poster tidak bertabrakan.
-export const TIMELINE_Y = 0; // garis utama di tengah layar
+export const TIMELINE_Y = 0;
 
-// Urutan KRONOLOGIS kejadian di timeline utama (waktu cerita MCU, bukan
-// rilis), mengikuti roadtodoomsday.com/timeline: Cap 1943–45, Captain
-// Marvel 1995, Iron Man ~2010, Iron Man 2/Hulk/Thor ~2011, Avengers 2012,
-// Iron Man 3 2012, Thor 2 2013, Winter Soldier/Guardians 1–2/Groot 2014,
-// Age of Ultron/Ant-Man 2015, Civil War/Black Widow/Black Panther/
-// Homecoming 2016, Doctor Strange 2016–17, Ragnarok 2017, Ant-Man & Wasp/
-// Infinity War 2018, Endgame 2018→2023, Loki di luar waktu, WandaVision/
-// Falcon/Eternals 2023, Deadpool & Wolverine/Far From Home/Shang-Chi/
-// No Way Home/Hawkeye 2024, Echo s.d. Wakanda Forever ~2025, Ironheart/
-// Quantumania s.d. Born Again ~2026, Thunderbolts*/Eyes of Wakanda/
-// Wonder Man/Punisher ~2027, VisionQuest/Brand New Day ~2028, Doomsday.
 const MAIN_ORDER = [
   "cap1", "agentcarter", "captainmarvel", "ironman", "ironman2", "hulk2008", "thor1",
   "avengers1", "ironman3", "thor2", "agentsofshield", "cap2", "gotg1", "gotg2", "groot",
@@ -85,23 +27,12 @@ const MAIN_ORDER = [
   "bornagain", "thunderbolts", "eyeswakanda", "wonderman", "punisherkill",
   "visionquest", "brandnewday", "doomsday",
 ];
-// Kejadian barengan (1A): anggota kelompok berbagi SATU titik waktu di
-// garis utama dan posternya ditumpuk vertikal berlapis di atas/bawah
-// titik itu. Bukan branch — mereka semesta dan waktu yang sama, cuma
-// tempatnya beda.
 export const CONCURRENT_GROUPS: { ids: string[]; label: string }[] = [
   { ids: ["ironman2", "hulk2008", "thor1"], label: "KEJADIAN BARENGAN · ~2011" },
   { ids: ["civilwar", "blackwidow"], label: "KEJADIAN BARENGAN · 2016" },
   { ids: ["antwasp", "infinitywar"], label: "KEJADIAN BARENGAN · 2018" },
 ];
 
-// Tahun kejadian tiap judul di garis utama (pecahan = urutan di dalam
-// tahun yang sama). Posisi X proporsional jarak tahun (4A): skala
-// tahun->x dikompresi di awal supaya lompatan 1943-1995-2010 terbaca
-// renggang tanpa membuat era 2024-2028 mustahil diklik, lalu jarak
-// minimum antar-slot dijaga supaya poster tidak bertabrakan/sumpek.
-// Kelompok kejadian barengan berbagi satu slot x; Loki di luar waktu
-// menempel di titik Endgame.
 const EVENT_YEAR: Record<string, number> = {
   cap1: 1944, agentcarter: 1946.5, captainmarvel: 1995, ironman: 2010, ironman2: 2011,
   hulk2008: 2011, thor1: 2011, avengers1: 2012, ironman3: 2012.6,
@@ -152,8 +83,6 @@ const SLOT_X = (() => {
     ids.forEach((g) => seen.add(g));
     slots.push({ ids, x: yearToX(EVENT_YEAR[id] ?? 2028) });
   }
-  // Jaga jarak minimum antar-slot (poster bergantian atas-bawah, jadi
-  // 3,35 cukup lega) sambil menahan ujung kiri/kanan di posisi tahunnya.
   const MIN_GAP = 3.35;
   const firstX = slots[0]!.x;
   const lastX = slots[slots.length - 1]!.x;
@@ -174,9 +103,7 @@ const SLOT_X = (() => {
 })();
 export const mainX = (id: string) => SLOT_X.get(id) ?? 0;
 
-// Red line incursion (2A): batas penyimpangan branch dari garis utama.
 export const RED_LINE_Y = 21;
-// Penanda era (4A) di bawah garis utama.
 export const ERA_MARKERS: { label: string; x: number }[] = [
   { label: "ERA 1940-AN", x: yearToX(1944) },
   { label: "1995", x: yearToX(1995) },
@@ -184,18 +111,6 @@ export const ERA_MARKERS: { label: string; x: number }[] = [
   { label: "ERA 2020-AN", x: yearToX(2020) },
 ];
 
-// Titik acuan film semesta lain di segmen branch-nya (x, y), tidak
-// digambar. Posternya digeser menjauhi garis utama dari titik ini.
-// Blok Fox mulai dari KIRI sebagai semesta terpisah (X-Men '97 → X-Men
-// 2000 → sekuel → Deadpool/Logan urut di lengkungannya) lalu branch-nya
-// turun menyambung di Deadpool & Wolverine (x 0). Raimi duduk di puncak
-// segmennya tepat di No Way Home (x 18,3), Fantastic Four di puncak
-// segmen bawahnya menjelang Doomsday, Zombies branch alternatif era
-// Infinity War, Friendly Neighborhood branch alternatif era Homecoming.
-// Jarak titik branch dari garis utama = tingkat penyimpangannya (2A):
-// Fox dan Fantastic Four paling jauh sampai menyentuh red line
-// (y = +/-21, rawan incursion), Zombies berikutnya, Tobey/Andrew dan
-// Friendly Neighborhood lebih dekat karena cuma segmen pendek.
 const BRANCH_DOT: Record<string, [number, number]> = {
   xmen97: [-156, 19],
   xmen2000: [-138, 20.2],
@@ -221,17 +136,12 @@ export const concurrentGroupOf = (id: string) =>
   CONCURRENT_GROUPS.find((g) => g.ids.includes(id));
 export const concurrentX = (ids: string[]) => mainX(ids[0] ?? "");
 
-// Di luar waktu (3A): titik acuan Loki/What If di cabang khusus yang
-// melayang di atas garis utama. Loki tepat di atas titik Endgame
-// (tempat dia kabur membawa Tesseract), What If...? di sebelahnya
-// mengintip cabang-cabang dari luar waktu.
 const OUTSIDE_DOT: Record<string, [number, number]> = {
   loki: [mainX("endgame"), 12.5],
   whatif: [mainX("endgame") + 12.2, 12.5],
 };
 export const isOutsideTime = (id: string) => id in OUTSIDE_DOT;
 
-// Sisi poster terhadap garis/cabangnya: +1 di atas, -1 di bawah.
 export function nodeSide(id: string): 1 | -1 {
   const concurrent = CONCURRENT_PLACE[id];
   if (concurrent) return concurrent.side;
@@ -242,7 +152,6 @@ export function nodeSide(id: string): 1 | -1 {
   return MAIN_ORDER.indexOf(id) % 2 === 0 ? 1 : -1;
 }
 
-// Titik acuan (tidak digambar): di garis utama / di cabang.
 export function dotPosition(id: string): THREE.Vector3 {
   const outside = OUTSIDE_DOT[id];
   if (outside) return new THREE.Vector3(outside[0], outside[1], -1.1);
@@ -255,21 +164,13 @@ export function dotPosition(id: string): THREE.Vector3 {
 
 export function nodePosition(node: RecapNode): THREE.Vector3 {
   const dot = dotPosition(node.id);
-  // Poster menempel dekat aliran: tepi poster masuk ke dalam glow sungai
-  // energi, jadi poster dan benang terasa satu kesatuan, bukan tempelan
-  // yang melayang jauh dari garisnya.
   const offset =
     CONCURRENT_PLACE[node.id]?.offset ??
     (node.id in BRANCH_DOT || isOutsideTime(node.id) ? 5.4 : 6.1);
-  // Poster Doomsday digeser sedikit ke kanan titiknya supaya tidak
-  // menabrak poster Brand New Day di sebelahnya.
   const dx = node.id === "doomsday" ? 2.4 : 0;
   return new THREE.Vector3(dot.x + dx, dot.y + nodeSide(node.id) * offset, 0);
 }
 
-// Judul pendek buat label di timeline: satu baris huruf besar yang terbaca
-// dari tampilan penuh. Judul lengkapnya tetap ada di panel detail dan
-// strip poster bawah.
 const SHORT_LABEL: Record<string, string> = {
   loki: "Loki",
   wandavision: "WandaVision",
@@ -322,14 +223,11 @@ function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTextur
   canvas.width = 600;
   canvas.height = 248;
   const g = canvas.getContext("2d")!;
-  // Latar hitam tipis supaya judul tetap terbaca di atas busur benang.
   g.fillStyle = "rgba(0,0,0,0.45)";
   g.beginPath();
   g.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 20);
   g.fill();
   g.textAlign = "center";
-  // Badge status kanon (3A) di baris paling atas label poster: Kanon
-  // MCU / Semesta lain / Di luar waktu / Animasi + status semestanya.
   const canon = canonOf(node.id);
   g.font = "800 33px Archivo, system-ui, sans-serif";
   const badgeW = g.measureText(canon.badge).width + 44;
@@ -347,7 +245,6 @@ function makeLabelTexture(node: RecapNode, visited: boolean): THREE.CanvasTextur
   g.fillText(title, 300, 142);
   g.font = "600 40px Archivo, system-ui, sans-serif";
   g.fillStyle = visited || node.kind === "anchor" ? "#8fbc9f" : "rgba(176,176,176,0.98)";
-  // Label tahun = tahun KEJADIAN di dalam cerita (kronologis), bukan rilis.
   const tag = node.kind === "doomsday" ? "tujuan akhir" : visited && node.kind === "missed" ? `✓ ${node.year}` : node.year;
   g.fillText(tag, 300, 204);
   const tex = new THREE.CanvasTexture(canvas);
@@ -360,12 +257,10 @@ function makeLabel(node: RecapNode, visited: boolean): THREE.Sprite {
   const tex = makeLabelTexture(node, visited);
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
   const sprite = new THREE.Sprite(mat);
-  // Lebar label pas di bawah poster, tidak menabrak label tetangganya.
   sprite.scale.set(4.1, 1.69, 1);
   return sprite;
 }
 
-// Titik putih lembut buat bintang/partikel — kecil dan kalem, bukan glow neon.
 function dotTexture(): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
@@ -381,29 +276,23 @@ function dotTexture(): THREE.Texture {
   return tex;
 }
 
-// Garis korelasi sewarna dengan benang: putih-ungu lembut.
-
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
 
-// Warna bintang asli di langit: putih, biru-putih, kuning hangat, pink, cyan.
 const STAR_PALETTE = ["#ffffff", "#ffffff", "#bfdbfe", "#93c5fd", "#fde68a", "#fcd34d", "#fbcfe8", "#a5f3fc"];
 
-// Pasangan warna galaksi multiverse: [bagian dalam, tepi lengan spiral].
 const GALAXY_PALETTE: [string, string][] = [
-  ["#fde68a", "#60a5fa"], // inti emas, lengan biru
-  ["#fbcfe8", "#a78bfa"], // pink ke violet
-  ["#a5f3fc", "#2dd4bf"], // cyan ke teal
-  ["#fed7aa", "#fb7185"], // oranye lembut ke rose
-  ["#e0e7ff", "#818cf8"], // lavender ke indigo
-  ["#fef3c7", "#f97316"], // krem ke oranye
-  ["#cffafe", "#38bdf8"], // es ke langit
-  ["#fae8ff", "#c084fc"], // lilac ke ungu
-  ["#d1fae5", "#34d399"], // mint ke zamrud
-  ["#ffe4e6", "#f43f5e"], // mawar ke merah muda gelap
+  ["#fde68a", "#60a5fa"],
+  ["#fbcfe8", "#a78bfa"],
+  ["#a5f3fc", "#2dd4bf"],
+  ["#fed7aa", "#fb7185"],
+  ["#e0e7ff", "#818cf8"],
+  ["#fef3c7", "#f97316"],
+  ["#cffafe", "#38bdf8"],
+  ["#fae8ff", "#c084fc"],
+  ["#d1fae5", "#34d399"],
+  ["#ffe4e6", "#f43f5e"],
 ];
 
-// Satu galaksi spiral berwarna: inti putih-emas padat, lengan spiral
-// bergradasi dua warna, plus percik bintang muda terang di lengannya.
 function makeGalaxy(
   dot: THREE.Texture,
   count: number,
@@ -421,8 +310,6 @@ function makeGalaxy(
   const speckles = ["#f9a8d4", "#93c5fd", "#fde68a", "#6ee7b7", "#ffffff"].map((c) => new THREE.Color(c));
   const mixed = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    // Sebagian partikel jadi inti galaksi yang padat dan terang di tengah,
-    // sisanya menyebar mengikuti lengan spiral.
     const isCore = Math.random() < 0.32;
     const r = isCore
       ? radius * 0.24 * Math.pow(Math.random(), 0.55)
@@ -436,7 +323,6 @@ function makeGalaxy(
     const k = Math.min(1, r / radius);
     if (k < 0.35) mixed.copy(core).lerp(mid, k / 0.35);
     else mixed.copy(mid).lerp(edge, (k - 0.35) / 0.65);
-    // Percik daerah pembentukan bintang yang lebih terang di lengan.
     if (!isCore && Math.random() < 0.1) {
       mixed.copy(speckles[Math.floor(Math.random() * speckles.length)]!);
     }
@@ -461,8 +347,6 @@ function makeGalaxy(
   return new THREE.Points(geo, mat);
 }
 
-// Awan nebula: banyak gumpalan radial lembut satu keluarga warna, dengan
-// sedikit "debu gelap" yang menggerus alpha supaya bentuknya tidak bulat rata.
 function nebulaTexture(hue: number): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -480,7 +364,6 @@ function nebulaTexture(hue: number): THREE.Texture {
     g.fillStyle = grad;
     g.fillRect(0, 0, 256, 256);
   }
-  // Inti nebula yang lebih terang.
   for (let i = 0; i < 7; i++) {
     const x = 128 + gauss() * 34;
     const y = 128 + gauss() * 28;
@@ -507,7 +390,6 @@ function nebulaTexture(hue: number): THREE.Texture {
   return tex;
 }
 
-// Tekstur permukaan planet jauh: pita-pita warna bergelombang + badai oval.
 function planetTexture(bands: string[], storm: string): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -526,7 +408,6 @@ function planetTexture(bands: string[], storm: string): THREE.Texture {
     g.closePath();
     g.fill();
   });
-  // Pusaran awan acak supaya tidak terlihat seperti garis lurus.
   for (let i = 0; i < 90; i++) {
     const x = Math.random() * 512;
     const y = Math.random() * 256;
@@ -536,7 +417,6 @@ function planetTexture(bands: string[], storm: string): THREE.Texture {
     g.ellipse(x, y, w, w * 0.16, 0, 0, Math.PI * 2);
     g.fill();
   }
-  // Satu badai besar khas planet gas.
   const grad = g.createRadialGradient(340, 158, 2, 340, 158, 42);
   grad.addColorStop(0, storm);
   grad.addColorStop(1, "rgba(0,0,0,0)");
@@ -549,7 +429,6 @@ function planetTexture(bands: string[], storm: string): THREE.Texture {
   return tex;
 }
 
-// Gradasi alpha cincin planet: pita-pita terang-redup dari dalam ke luar.
 function ringTexture(): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -566,7 +445,6 @@ function ringTexture(): THREE.Texture {
   return tex;
 }
 
-// Ekor bintang jatuh: gradasi putih terang di kepala, hilang ke belakang.
 function cometTailTexture(): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = 256;
@@ -577,7 +455,6 @@ function cometTailTexture(): THREE.Texture {
   grad.addColorStop(0.75, "rgba(191,219,254,0.35)");
   grad.addColorStop(1, "rgba(255,255,255,0.95)");
   g.fillStyle = grad;
-  // Bentuk meruncing: tebal di kepala (kanan), tipis di ujung ekor (kiri).
   g.beginPath();
   g.moveTo(0, 16);
   g.quadraticCurveTo(180, 4, 256, 10);
@@ -592,10 +469,7 @@ function cometTailTexture(): THREE.Texture {
 interface NodeGroup {
   node: RecapNode;
   group: THREE.Group;
-  // Child khusus poster/label/avatar yang billboard menghadap kamera,
-  // terpisah dari konektor energi yang tetap menempel ke aliran di world space.
   billboard: THREE.Group;
-  // Opacity dasar tiap material, supaya peredupan benang tetap proporsional.
   mats: { mat: THREE.Material & { opacity: number }; base: number }[];
   frameMat: THREE.MeshBasicMaterial;
   defaultFrameColor: string;
@@ -604,8 +478,6 @@ interface NodeGroup {
   labelBase: [number, number];
   baseScale: number;
   phase: number;
-  // Material shader konektor energi poster<->aliran; opacity-nya hidup di
-  // uniform uOpacity, jadi peredupannya diatur terpisah di tick.
   connectorMats: { mat: THREE.ShaderMaterial; base: number }[];
 }
 
@@ -636,11 +508,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     scene.background = new THREE.Color(0x000000);
     scene.fog = new THREE.FogExp2(0x000000, 0.0016);
     const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 700);
-    // Kamera awal menghadap lurus timeline: seluruh garis utama muat dari
-    // ujung ke ujung dan poster di tengah tetap besar. Layar sempit mundur
-    // lebih jauh (dibatasi supaya timeline tidak jadi kecil sekali di HP).
     const startAspect = (mount.clientWidth || 16) / (mount.clientHeight || 9);
-    // Muat seluruh pohon timeline: lebar ~150 unit, tinggi ~58 unit.
     const homeDist = Math.min(430, Math.max(192 / (0.488 * startAspect), 120));
     const HOME = new THREE.Vector3(0, 0, homeDist);
     camera.position.copy(HOME);
@@ -650,30 +518,19 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     controls.dampingFactor = 0.06;
     controls.minDistance = 6;
     controls.maxDistance = 430;
-    // Tanpa auto-rotate: timeline Loki harus tetap menghadap depan dan
-    // rapih; kamera hanya bergerak kalau Ruby yang memutarnya.
     controls.autoRotate = false;
     controls.target.set(0, 0, 0);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    // Cahaya matahari jauh buat planet-planet latar (node memakai material
-    // basic, jadi tidak ikut berubah).
     const sun = new THREE.DirectionalLight(0xfff2dd, 2.4);
     sun.position.set(70, 45, 60);
     scene.add(sun);
 
     const dot = dotTexture();
 
-    // Lapisan langit jauh: semua background (nebula, bintang, galaksi,
-    // planet) tinggal di grup ini yang mengikuti posisi kamera, jadi
-    // berperilaku seperti langit sungguhan — menyebar merata dan clean
-    // di zoom berapa pun, tidak pernah menggumpal jadi blob di tengah
-    // saat kamera dijauhkan.
     const sky = new THREE.Group();
     scene.add(sky);
 
-    // Arah menyebar merata di bola (fibonacci sphere) supaya angkasa
-    // mengelilingi 360 derajat: belakang, depan, kiri, kanan, atas, bawah.
     const sphereDir = (i: number, total: number): THREE.Vector3 => {
       const golden = Math.PI * (3 - Math.sqrt(5));
       const y = 1 - (i / Math.max(total - 1, 1)) * 2;
@@ -682,10 +539,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r);
     };
 
-    // --- Lapisan 1: awan nebula mengelilingi segala arah, tapi kalem ---
-    // Hanya dua nebula yang agak besar sebagai focal point di belakang
-    // kiri-kanan atas; sisanya jauh lebih kecil, lebih jauh, dan redup
-    // supaya background tetap clean dan timeline yang jadi fokus.
     const nebulas: { mat: THREE.SpriteMaterial; spin: number }[] = [];
     const nebulaHues = [222, 318, 262, 186, 282, 200, 340, 248, 296, 174, 232, 210, 270, 308];
     nebulaHues.forEach((hue, i) => {
@@ -713,14 +566,11 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       nebulas.push({ mat, spin: (Math.random() - 0.5) * 0.006 });
     });
 
-    // --- Lapisan 2: dua pita Bima Sakti yang bersilangan mengelilingi peta ---
     const makeMilkyWay = (rotY: number, rotZ: number, opacity: number, count: number) => {
       const pos = new Float32Array(count * 3);
       const col = new Float32Array(count * 3);
       const palette = ["#ffffff", "#dbeafe", "#fde68a", "#fbcfe8", "#bfdbfe"].map((c) => new THREE.Color(c));
       for (let i = 0; i < count; i++) {
-        // Bintang mengelilingi lingkaran penuh, bukan cuma di belakang:
-        // sudut acak mengelilingi sumbu pita, menyebar tipis dari bidangnya.
         const angle = Math.random() * Math.PI * 2;
         const radius = 150 + gauss() * 14;
         pos[i * 3] = Math.cos(angle) * radius;
@@ -754,7 +604,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     const milkyWay = makeMilkyWay(0, -0.42, 0.36, 6000);
     const milkyWay2 = makeMilkyWay(1.15, 0.55, 0.24, 4200);
 
-    // --- Lapisan 3: bintang berwarna berlapis, berkelip pelan ---
     const starLayers: { points: THREE.Points; base: number; phase: number; rotSpeed: number }[] = [];
     const makeStars = (count: number, size: number, opacity: number, rMin: number, rMax: number) => {
       const pos = new Float32Array(count * 3);
@@ -764,8 +613,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const r = rMin + Math.random() * (rMax - rMin);
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
-        // Bola penuh mengelilingi peta, termasuk di belakang kamera awal,
-        // supaya dari sudut putar mana pun langitnya tetap penuh bintang.
         pos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
         pos[i * 3 + 1] = r * Math.cos(phi);
         pos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -802,11 +649,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     makeStars(1300, 1.45, 0.85, 92, 170);
     makeStars(300, 2.1, 0.85, 88, 160);
 
-    // --- Lapisan 4: galaksi multiverse, seimbang dan clean ---
-    // Hanya tiga galaksi yang agak besar sebagai focal point (belakang
-    // kiri, belakang kanan, dan satu di depan buat saat kamera diputar).
-    // Sisanya kecil, jauh, dan redup: tetap terasa multiverse 360 derajat
-    // tanpa menyaingi timeline dan poster.
     const galaxies: { points: THREE.Points; speed: number }[] = [];
     const galaxySpecs: { pos: [number, number, number]; radius: number; focal?: boolean }[] = [
       { pos: [-112, 58, -178], radius: 13, focal: true },
@@ -831,14 +673,12 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       const holder = new THREE.Group();
       holder.position.set(...spec.pos);
       holder.lookAt(0, 0, 0);
-      // Cakram galaksi dimiringkan bervariasi menghadap pusat peta.
       const tilt = new THREE.Group();
       tilt.rotation.set(-Math.PI / 2 + ((i * 29) % 10) / 10 - 0.45, 0, ((i * 37) % 10) / 10 - 0.5);
       holder.add(tilt);
       const count = Math.min(3800, Math.round(spec.radius * 170));
       const points = makeGalaxy(dot, count, spec.radius, inner, outer, 2 + (i % 3), spec.focal ? 0.62 : 0.32);
       tilt.add(points);
-      // Cahaya inti galaksi, halus saja.
       const coreMat = new THREE.SpriteMaterial({
         map: dot,
         color: new THREE.Color(inner),
@@ -855,7 +695,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       galaxies.push({ points, speed: (0.006 + Math.random() * 0.012) * (i % 4 === 0 ? -1 : 1) });
     });
 
-    // Bola-bola semesta kecil yang melayang jauh — multiverse mini berwarna.
     const orbs: { mat: THREE.SpriteMaterial; phase: number; base: number }[] = [];
     const orbColors = ["#60a5fa", "#f472b6", "#2dd4bf", "#fbbf24", "#a78bfa", "#fb7185", "#38bdf8", "#34d399"];
     for (let i = 0; i < 16; i++) {
@@ -871,13 +710,11 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       });
       const sprite = new THREE.Sprite(mat);
       sprite.scale.setScalar(1.6 + Math.random() * 2.2);
-      // Menyebar di kulit bola segala arah, bukan cuma di belakang.
       sprite.position.copy(sphereDir(i, 16).multiplyScalar(95 + Math.random() * 70));
       sky.add(sprite);
       orbs.push({ mat, phase: Math.random() * Math.PI * 2, base });
     }
 
-    // --- Lapisan 5: planet-planet jauh di sudut pandang ---
     const planets: { mesh: THREE.Mesh; speed: number }[] = [];
     const makePlanet = (
       pos: [number, number, number],
@@ -887,8 +724,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       glow: string,
       ringed: boolean,
     ) => {
-      // Planet dibuat lebih kecil dan lebih jauh dari versi sebelumnya
-      // supaya tidak ada lagi bola raksasa yang mendominasi background.
       radius *= 0.4;
       const holder = new THREE.Group();
       holder.position.set(pos[0] * 1.22, pos[1] * 1.22, pos[2] * 1.22);
@@ -917,7 +752,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const inner = radius * 1.4;
         const outer = radius * 2.0;
         const ringGeo = new THREE.RingGeometry(inner, outer, 96, 1);
-        // UV cincin dibuat radial supaya gradasi teksturnya melingkar benar.
         const posAttr = ringGeo.attributes.position as THREE.BufferAttribute;
         const uvAttr = ringGeo.attributes.uv as THREE.BufferAttribute;
         for (let i = 0; i < posAttr.count; i++) {
@@ -958,7 +792,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       ["#4c1d95", "#7c3aed", "#c084fc", "#6d28d9", "#a855f7", "#581c87", "#8b5cf6"],
       "rgba(240,171,252,0.5)", "#a855f7", true,
     );
-    // Planet di samping dan depan, ketemu saat kamera diputar.
     makePlanet(
       [-108, 30, 18], 7,
       ["#134e4a", "#0f766e", "#2dd4bf", "#115e59", "#5eead4", "#042f2e", "#14b8a6"],
@@ -980,7 +813,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       "rgba(199,210,254,0.5)", "#818cf8", false,
     );
 
-    // Bintang jatuh yang sesekali melintas di latar.
     const cometTex = cometTailTexture();
     interface Comet {
       group: THREE.Group;
@@ -1045,8 +877,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       comet.group.visible = true;
     };
 
-    // Debu antariksa berwarna pastel yang melayang mengelilingi peta,
-    // termasuk di depan dan sampingnya, buat kedalaman parallax.
     const dust = (() => {
       const count = 1300;
       const pos = new Float32Array(count * 3);
@@ -1082,9 +912,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return { points, mat };
     })();
 
-    // Partikel foreground sangat halus di antara kamera dan peta:
-    // terasa melayang di depan mata saat kamera bergerak (parallax),
-    // tapi cukup kecil dan transparan untuk tidak menutupi node.
     const foreground = (() => {
       const count = 280;
       const pos = new Float32Array(count * 3);
@@ -1120,12 +947,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return { points, mat };
     })();
 
-    // Muat tekstur poster/foto lewat fetch -> blob -> object URL.
-    // TextureLoader bawaan Three.js meminta gambar dengan mode CORS
-    // "anonymous"; kalau aset ruang disajikan tanpa header CORS, muatannya
-    // gagal dan node tampil sebagai blok warna bingkai saja (poster kosong),
-    // padahal <img> biasa di panel tetap bisa menampilkannya. Blob URL
-    // selalu same-origin, jadi aman dipakai sebagai tekstur WebGL.
     const texCache = new Map<string, THREE.Texture>();
     const loadTex = (keyName: string): THREE.Texture => {
       const cached = texCache.get(keyName);
@@ -1160,14 +981,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     const positions = new Map<string, THREE.Vector3>();
     NODES.forEach((node) => positions.set(node.id, nodePosition(node)));
 
-    // --- Sungai energi timeline ala referensi Loki, beranimasi ---
-    // BUKAN kepang/tali datar: tiap garis adalah aliran energi tebal
-    // berpendar — inti putih menyala, lapisan glow putih-ungu lembut
-    // di sekelilingnya (shader fresnel supaya tepinya memudar seperti
-    // kabut, bukan siluet tabung keras), serat petir tipis bercabang
-    // kecil di sepanjang aliran yang berkelip, filamen energi yang
-    // mengalir sejajar inti, kabut cahaya halus, dan partikel yang
-    // mengalir mengikuti kurva. Aliran energinya bergerak dan berdenyut.
     const energyMats: THREE.ShaderMaterial[] = [];
     const flickerMats: { mat: THREE.MeshBasicMaterial; base: number; phase: number; speed: number }[] = [];
     const mistSprites: { mat: THREE.SpriteMaterial; base: number; phase: number }[] = [];
@@ -1186,12 +999,12 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     }[] = [];
 
     interface EnergyPalette {
-      a: string; // biru
-      b: string; // ungu/violet
-      c: string; // pink
+      a: string;
+      b: string;
+      c: string;
     }
 
-    const energyVertex = /* glsl */ `
+    const energyVertex =  `
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vView;
@@ -1205,7 +1018,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         gl_Position = projectionMatrix * mv;
       }
     `;
-    const energyFragment = /* glsl */ `
+    const energyFragment =  `
       uniform float uTime;
       uniform float uOpacity;
       uniform float uFlow;
@@ -1220,16 +1033,12 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       varying float vDepth;
       void main() {
         float fres = abs(dot(normalize(vNormal), normalize(vView)));
-        // Glow memudar di tepi siluet seperti kabut; inti tetap padat.
         float soft = pow(fres, mix(1.7, 0.55, uCore));
-        // Warna bergeser biru -> ungu -> pink sepanjang aliran.
         float cyc = 0.5 + 0.5 * sin(vUv.x * 0.075 + uPhase + uTime * 0.05);
         vec3 col = mix(uColA, uColB, cyc);
         float pinkBand = pow(0.5 + 0.5 * sin(vUv.x * 0.043 - 1.7 + uPhase), 2.0);
         col = mix(col, uColC, pinkBand * 0.55);
-        // Inti memutih menyala, paling terang di tengah aliran.
         col = mix(col, vec3(1.0), uCore * (0.42 + 0.52 * fres));
-        // Pita energi yang mengalir sepanjang garis + riak halus melingkar.
         float flow = pow(0.5 + 0.5 * sin((vUv.x - uTime * uFlow) * 1.3 + uPhase), 3.0);
         float ripple = pow(
           0.5 + 0.5 * sin(vUv.x * 2.9 - uTime * uFlow * 2.1 + sin(vUv.y * 6.2831) * 1.4),
@@ -1238,8 +1047,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         float pulse = 0.92 + 0.08 * sin(uTime * 1.4 + uPhase + vUv.x * 0.06);
         float brightness = (0.85 + 0.32 * flow * (0.35 + 0.65 * uCore) + 0.1 * ripple) * pulse;
         float alpha = uOpacity * soft * pulse * (0.82 + 0.28 * flow);
-        // Aliran memudar halus ke kejauhan angkasa, tidak pernah
-        // terlihat berhenti/menipis jadi ujung di dalam frame.
         alpha *= 1.0 - smoothstep(230.0, 430.0, vDepth);
         gl_FragColor = vec4(col * brightness, alpha);
       }
@@ -1272,9 +1079,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       return mat;
     };
 
-    // Tabung dengan radius organik: menipis memudar di kedua ujung
-    // (ujung branch menyatu ke garis utama seperti akar petir) dan
-    // berdenyut halus sepanjang aliran, bukan pipa kaku berdiameter tetap.
     const energyTubeGeometry = (
       curve: THREE.CatmullRomCurve3,
       radius: number,
@@ -1299,9 +1103,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         const p = curve.getPointAt(u);
         const normal = frames.normals[Math.min(i, tubular)]!;
         const binormal = frames.binormals[Math.min(i, tubular)]!;
-        // Garis utama tidak menipis di ujung: alirannya membentang keluar
-        // frame di kedua sisi seolah tak berujung. Branch tetap menipis
-        // supaya menyatu ke garis utama seperti akar petir.
         const taper = Math.max(
           0.015,
           (taperStart ? smooth(u / 0.1) : 1) * (taperEnd ? smooth((1 - u) / 0.1) : 1),
@@ -1353,13 +1154,8 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       const flowSpeed = opts.flowSpeed ?? 2.6;
       const intensity = opts.intensity ?? 1;
       const length = curve.getLength();
-      // Skala serat/partikel mengikuti ketebalan aliran, dibatasi supaya
-      // sungai yang gemuk tidak menelan poster dengan petir raksasa.
       const fatScale = Math.min(radius / 0.52, 1.5);
 
-      // Lapisan sungai energi yang gemuk seperti referensi Loki: kabut
-      // luar lebar -> glow tengah -> glow dalam -> inti putih lebar
-      // menyala. Semua additive, tepinya memudar seperti kabut.
       const layers: { r: number; opacity: number; core: number; order: number }[] = [
         { r: radius * 3.6, opacity: 0.08 * intensity, core: 0, order: 1 },
         { r: radius * 2.4, opacity: 0.14 * intensity, core: 0.12, order: 2 },
@@ -1376,8 +1172,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         scene.add(mesh);
       }
 
-      // Material serat/filamen dalam 3 ember fase supaya kelipnya tidak
-      // serentak; warnanya pucat kebiruan-ungu-pink seperti petir referensi.
       const tendrilColors = ["#e0e7ff", "#c4b5fd", "#ddd6fe"];
       const tendrilMats = tendrilColors.map((color, i) => {
         const mat = new THREE.MeshBasicMaterial({
@@ -1392,8 +1186,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         return mat;
       });
 
-      // Serat petir: cabang tipis bergerigi yang menyebar keluar dari
-      // aliran lalu memudar, sebagian bercabang lagi seperti akar.
       const tendrilCount = opts.tendrils ?? 8;
       const addTendril = (start: THREE.Vector3, dir: THREE.Vector3, len: number, thick: number, bucket: number, depth: number) => {
         const steps = 7;
@@ -1425,9 +1217,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         }
       };
       for (let i = 0; i < tendrilCount; i++) {
-        // Aliran yang sangat panjang (garis utama tak berujung) seratnya
-        // dipadatkan di wilayah tengah yang terlihat, sisanya menyebar
-        // sampai keluar frame supaya ujungnya tetap hidup.
         const focusU = opts.focusU ?? 0.5;
         const sigma = THREE.MathUtils.clamp(95 / length, 0.03, 0.2);
         const u =
@@ -1447,8 +1236,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         addTendril(p, dir, len, 0.022 * fatScale + 0.008, i, 0);
       }
 
-      // Filamen energi yang mengalir sejajar inti, melilit longgar dan
-      // tidak beraturan — bukan kepang rapi.
       const filamentCount = radius > 0.8 ? 2 : 1;
       for (let f = 0; f < filamentCount; f++) {
         const phase = Math.random() * Math.PI * 2;
@@ -1485,9 +1272,7 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         scene.add(mesh);
       }
 
-      // Kabut cahaya halus di sepanjang aliran, satu warna putih-ungu.
       const mistColors = [palette.a, palette.b, palette.c];
-      // Kabut tetap rapat walau alirannya membentang jauh keluar frame.
       const mistStep = THREE.MathUtils.clamp(length / 14, 9, 18);
       for (let d = mistStep * 0.5; d < length; d += mistStep) {
         if (Math.abs(curve.getPointAt(d / length).x) > 215) continue;
@@ -1509,8 +1294,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         mistSprites.push({ mat, base, phase: Math.random() * Math.PI * 2 });
       }
 
-      // Partikel cahaya yang mengalir mengikuti aliran, sedikit menyebar
-      // di dalam sungai energinya.
       const particleColors = ["#ffffff", "#e0e7ff", "#ddd6fe", "#c4b5fd"];
       const count = opts.particles ?? 8;
       for (let i = 0; i < count; i++) {
@@ -1547,25 +1330,12 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       }
     };
 
-    // Palet sungai energi tiap aliran, dipakai juga konektor poster
-    // supaya cahaya poster menyatu dengan cahaya alirannya.
-    // SATU warna untuk semua benang (permintaan Ruby): garis utama,
-    // branch semesta lain, cabang luar waktu, dan konektor poster semua
-    // sungai energi putih-ungu lembut yang sama persis, jadi seluruh
-    // timeline terasa satu aliran yang menyatu. Perbedaan kanon/benang
-    // dibaca dari badge poster dan filter UI, bukan dari warna garis.
     const STREAM_PALETTE: EnergyPalette = { a: "#93a5f5", b: "#a78bfa", c: "#c4b5fd" };
     const MAIN_PALETTE = STREAM_PALETTE;
     const FOX_PALETTE = STREAM_PALETTE;
     const FF_PALETTE = STREAM_PALETTE;
     const OUTSIDE_PALETTE = STREAM_PALETTE;
 
-    // --- Garis utama: Sacred Timeline ---
-    // Satu sungai energi GEMUK berpendar yang membentang dari ujung ke
-    // ujung dan melampaui tepi viewport di kedua sisi (x -800..800, memudar ke angkasa,
-    // jauh di luar jangkauan kamera terjauh), seolah tak berujung dan
-    // tidak terbatas panjangnya. Sedikit bergelombang hidup seperti
-    // referensi, dan tidak menipis di ujung mana pun.
     const mainCurve = new THREE.CatmullRomCurve3(
       Array.from({ length: 201 }, (_, i) => {
         const x = -800 + (1600 * i) / 200;
@@ -1581,23 +1351,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       particleSpan: [0.36, 0.64],
     });
 
-    // --- Branch: hanya SEGMENT lengkungan, bukan rel sejajar (1A) ---
-    // Di luar segmen branch hanya ada satu garis utama yang dominan.
-    // Tiap branch menyimpang dari garis utama (atau masuk dari kiri
-    // sebagai semesta sendiri), melengkung membawa posternya, lalu
-    // menyambung kembali di titik karakternya menyeberang; kedua
-    // ujungnya menipis menyatu seperti akar petir.
     const curveOf = (pts: [number, number][], z = -1.1) =>
       new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, z)), false, "catmullrom", 0.35);
 
-    // Branch Fox (2A): semesta X-Men mulai dari KIRI sebagai dunia
-    // terpisah — lengkungannya masuk memudar dari tepi kiri, melewati
-    // X-Men '97, X-Men (2000), sekuelnya, dan Deadpool/Logan urut di
-    // branch-nya, lalu melengkung turun menyambung ke garis utama tepat
-    // di Deadpool & Wolverine. Puncaknya menyentuh red line incursion
-    // (y = 21) karena semesta Fox penyimpangannya paling jauh.
-    // Tingginya berubah-ubah membentuk
-    // busur, bukan garis sejajar di atas garis utama.
     const dpwX = mainX("dpw");
     const foxCurve = curveOf([
       [-196, 10], [-178, 16], [-156, 19], [-138, 20.2], [-120, 20.6],
@@ -1610,9 +1366,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       intensity: 0.9,
     });
 
-    // Segmen Wade: untaian kedua yang memisah dari lengkungan Fox saat
-    // turun, lalu menyatu ke garis utama di Deadpool & Wolverine —
-    // Wade menyeberang membawa Wolverine varian bersamanya.
     const wadeCurve = curveOf([
       [-14, 10], [-2, 6], [14, 3.2], [32, 1.2], [dpwX + 3, 0.1],
     ]);
@@ -1622,12 +1375,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       intensity: 0.88,
     });
 
-    // Branch Fantastic Four: segmen pendek di bawah garis utama saja.
-    // Menyimpang sesudah era Brave New World/Born Again, melengkung
-    // turun dalam sampai menyentuh red line incursion (y = -21) karena
-    // Bumi-828 penyimpangannya jauh, membawa posternya, lalu menyambung
-    // lagi menjelang Doomsday saat kapal mereka masuk ke MCU. Tidak ada
-    // lagi garis bawah yang berjalan sejajar sepanjang peta.
     const ffCurve = curveOf([
       [98, -0.1], [104, -2], [108, -8], [114, -15], [120, -19.5],
       [126, -20.6], [132, -19], [137, -13], [140, -6], [143, -1.5],
@@ -1639,9 +1386,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       intensity: 0.9,
     });
 
-    // Branch Spider-Man Tobey (atas, membawa poster Raimi di puncaknya)
-    // dan Andrew (bawah): dua segmen pendek yang menyimpang dari garis
-    // utama lalu menyentuhnya lagi tepat di No Way Home.
     const spideyX = mainX("nowayhome");
     const tobeyCurve = curveOf(
       [
@@ -1668,9 +1412,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       intensity: 0.88,
     });
 
-    // Branch animasi/semesta lain di era asal cabangnya: Friendly
-    // Neighborhood (era Homecoming) dan Zombies (era Infinity War),
-    // keduanya segmen pendek yang menyimpang lalu menyambung lagi.
     const branchArc = (cx: number, depth: number, palette: EnergyPalette) => {
       const arc = curveOf([
         [cx - 11, -0.1], [cx - 6.5, depth * 0.28], [cx - 3.5, depth * 0.78], [cx, depth],
@@ -1680,8 +1421,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     };
     branchArc(mainX("homecoming"), -14, STREAM_PALETTE);
     branchArc(mainX("infinitywar"), -17.5, STREAM_PALETTE);
-    // Helstrom: bukan MCU, kontinuitas sendiri — segmen kecil terpisah
-    // di era blip (~2020) yang tidak menyambung ke mana pun.
     addEnergyStream(
       curveOf([
         [yearToX(2020) - 10, -5.5], [yearToX(2020) - 5, -10.5],
@@ -1691,11 +1430,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       0.4, STREAM_PALETTE, { particles: 5, tendrils: 2, intensity: 0.8 },
     );
 
-    // Cabang khusus DI LUAR WAKTU: segmen sewarna yang berangkat
-    // dari titik Endgame tempat Loki kabur, melengkung melewati poster
-    // Loki dan What If...?, lalu memudar ke angkasa — tidak menyambung
-    // balik ke garis utama dan bukan branch semesta lain, karena
-    // TVA/Watcher memang berada di luar waktu.
     const endgameX = mainX("endgame");
     const outsideCurve = curveOf([
       [endgameX - 7, 0.1], [endgameX - 3, 1.6], [endgameX - 0.8, 5.5],
@@ -1708,7 +1442,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       intensity: 0.95,
     });
 
-    // Label garis utama dan tiap branch, supaya logikanya kebaca di peta.
     const addStrandLabel = (text: string, color: string, x: number, y: number, scale = 1, z = -0.6, opacity = 0.72) => {
       const canvas = document.createElement("canvas");
       canvas.width = 1100;
@@ -1729,32 +1462,18 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       );
       sprite.scale.set(24 * scale, 2.4 * scale, 1);
       sprite.position.set(x, y, z);
-      // Di atas glow aliran, supaya teksnya tidak tenggelam cahaya.
       sprite.renderOrder = 9;
       scene.add(sprite);
     };
-    // Label garis utama duduk di atas aliran gemuknya di segmen kiri
-    // sebelum Captain America, tempat alirannya membentang keluar frame.
     addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943—2028", "#ddd6fe", -182, 3.6, 0.58, 1.6);
-    // Label tiap segmen branch duduk di dekat lengkungannya sendiri:
-    // Fox di atas busur kirinya, Fantastic Four di bawah segmennya,
-    // Tobey/Andrew di bawah segmen No Way Home, luar waktu di bawah
-    // lengkungannya.
     addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -129, 34.5, 0.66);
     addStrandLabel("BRANCH FANTASTIC FOUR · BUMI-828", "#ddd6fe", 126, -31.5, 0.62);
     addStrandLabel("SPIDER-MAN TOBEY · ANDREW", "#ddd6fe", spideyX, -17.8, 0.5);
     addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#ddd6fe", endgameX + 6.1, 8.6, 0.52);
-    // Tanda kejadian barengan duduk di titik waktu bersamanya di garis
-    // utama, di antara poster yang ditumpuk di atas dan bawahnya.
     for (const group of CONCURRENT_GROUPS) {
       addStrandLabel(group.label, "#ddd6fe", concurrentX(group.ids), 0, 0.5, 1.8);
     }
 
-    // --- Red line incursion (2A) ---
-    // Garis batas merah tipis putus-putus sejajar garis utama di kedua
-    // sisi: jarak branch dari garis utama = tingkat penyimpangannya,
-    // dan branch yang menyentuh/melewati garis ini (Fox di atas,
-    // Fantastic Four di bawah) rawan incursion — tabrakan antar-semesta.
     for (const sideSign of [1, -1]) {
       for (const [opacity, z] of [[0.55, -1.2], [0.16, -1.25]] as const) {
         const geo = new THREE.BufferGeometry().setFromPoints([
@@ -1780,10 +1499,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     addStrandLabel("RED LINE · BATAS INCURSION", "#fca5a5", -160, RED_LINE_Y + 2.4, 0.5);
     addStrandLabel("RED LINE · BATAS INCURSION", "#fca5a5", 105, -RED_LINE_Y - 2.4, 0.5);
 
-    // --- Penanda era (4A) ---
-    // Tanda vertikal samar dari red line bawah ke garis utama plus label
-    // era, supaya jarak proporsional tahunnya kebaca: renggang di awal
-    // (1943-1995-2010), rapat di akhir (2024-2028).
     for (const era of ERA_MARKERS) {
       const geo = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(era.x, -RED_LINE_Y, -1.3),
@@ -1806,25 +1521,18 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       addStrandLabel(era.label, "#c4b5fd", era.x, -RED_LINE_Y - 3.6, 0.5, -0.6, 0.55);
     }
 
-    // --- Sub-branch di titik reset (3A), tetap satu warna, lebih tipis ---
-    // Days of Future Past mereset timeline Fox: cabang lamanya memudar
-    // menyeberangi red line lalu hilang, cabang barunya yang lanjut.
     addEnergyStream(
       curveOf([[-120, 20.6], [-110, 23.5], [-98, 25.5], [-86, 26]]),
       0.26, STREAM_PALETTE,
       { particles: 3, tendrils: 0, intensity: 0.4, noTaperStart: true },
     );
     addStrandLabel("CABANG LAMA MEMUDAR · RESET DOFP", "#ddd6fe", -112, 28.8, 0.42, -0.6, 0.6);
-    // Wade mengubah masa lalunya (post-credits Deadpool 2): lengkungan
-    // kecil yang memisah dari branch Fox lalu menyambung lagi.
     addEnergyStream(
       curveOf([[-102, 20.6], [-96, 23.8], [-89, 24.2], [-82, 19.8]]),
       0.24, STREAM_PALETTE,
       { particles: 3, tendrils: 0, intensity: 0.7 },
     );
     addStrandLabel("WADE MENGUBAH MASA LALU", "#ddd6fe", -88, 27.2, 0.42, -0.6, 0.6);
-    // What If...? tiap episode/kelompok adalah sub-branch sendiri yang
-    // mengintip dari luar waktu.
     const whatifDot = dotPosition("whatif");
     for (const [ex, ey] of [[33, 19.5], [40, 20.8], [48, 19.8]] as const) {
       addEnergyStream(
@@ -1838,12 +1546,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       );
     }
 
-    // --- Loki memegang semua cabang ---
-    // Semua untaian branch BERMUARA ke satu titik pegangan di tepi bawah
-    // poster Loki — seperti tangannya menggenggam semua benang di akhir
-    // serialnya. Untaian lebih tebal, mengalir masuk ke titik itu, ada
-    // bola cahaya di genggamannya dan halo besar di belakang posternya
-    // yang diperbesar, jadi Loki terbaca sebagai titik fokus peta.
     const lokiPos = positions.get("loki")!;
     const lokiHaloMat = new THREE.SpriteMaterial({
       map: dot,
@@ -1860,12 +1562,8 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     lokiHalo.renderOrder = 2;
     scene.add(lokiHalo);
     mistSprites.push({ mat: lokiHaloMat, base: 0.3, phase: 0 });
-    // Titik genggaman: tepat di tepi bawah poster Loki yang diperbesar
-    // (poster w 5,6 x h 8,4, jadi tepi bawahnya di lokiPos.y - 4,2).
     const grip = { x: lokiPos.x, y: lokiPos.y - 4.0 };
     const gripStrand = (pts: [number, number][], finger = 0) => {
-      // Semua untaian berangkat dari titik genggaman yang sama, digeser
-      // sedikit seperti jari-jari yang memegang benang berbeda.
       addEnergyStream(
         curveOf([[grip.x + finger, grip.y], ...pts], -0.55),
         0.3, STREAM_PALETTE,
@@ -1878,22 +1576,14 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     const yfnDot = dotPosition("yfnspidey");
     const ffDot = dotPosition("ff");
     const helstromDot = dotPosition("helstrom");
-    // Ke branch Fox (jauh di kiri atas, menyentuh red line).
     gripStrand([[grip.x - 16, grip.y + 3.5], [-30, 19], [-70, 20.4], [foxDot.x, foxDot.y]], -1.1);
-    // Ke branch Tobey di No Way Home.
     gripStrand([[grip.x + 9, grip.y + 1.5], [raimiDot.x - 4, raimiDot.y + 1.5], [raimiDot.x, raimiDot.y]], 1.1);
-    // Ke branch Andrew di bawah No Way Home.
     gripStrand([[grip.x + 5, grip.y - 5], [raimiDot.x - 6, -8], [raimiDot.x, -13.5]], 0.55);
-    // Ke branch Zombies dan Friendly Neighborhood di bawah garis utama.
     gripStrand([[grip.x - 6, grip.y - 6], [zombiesDot.x + 8, -10], [zombiesDot.x, zombiesDot.y]], -0.55);
     gripStrand([[grip.x - 10, grip.y - 4], [yfnDot.x + 14, -9], [yfnDot.x, yfnDot.y]], -0.85);
-    // Ke branch Fantastic Four (jauh di kanan bawah, menyentuh red line).
     gripStrand([[grip.x + 22, grip.y + 6], [80, 17], [112, 2], [ffDot.x, ffDot.y + 6], [ffDot.x, ffDot.y]], 1.4);
-    // Ke segmen Helstrom dan turun ke Sacred Timeline sendiri, jadi
-    // garis utama pun kelihatan ikut dipegang Loki.
     gripStrand([[grip.x - 3, grip.y - 5.5], [helstromDot.x + 4, -9], [helstromDot.x, helstromDot.y]], -0.25);
     gripStrand([[grip.x, grip.y - 4.5], [grip.x, 4], [grip.x, 0.4]], 0);
-    // Bola cahaya di titik genggaman, tempat semua benang bertemu.
     const gripGlowMat = new THREE.SpriteMaterial({
       map: dot,
       color: new THREE.Color("#fef3c7"),
@@ -1911,7 +1601,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
     mistSprites.push({ mat: gripGlowMat, base: 0.85, phase: 1.3 });
     addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#fde68a", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
 
-    // --- Garis korelasi antar-film: hanya muncul saat node dipilih ---
     const edgeMats: { from: string; to: string; mat: THREE.MeshBasicMaterial }[] = [];
     const connectedTo = new Map<string, Set<string>>();
     for (const node of NODES) {
@@ -1938,12 +1627,10 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         mesh.renderOrder = 8;
         scene.add(mesh);
         edgeMats.push({ from: node.id, to: c.to, mat });
-        // Simpan mesh-nya di material supaya tick bisa menyalakan/mematikan.
         mat.userData.mesh = mesh;
       }
     }
 
-    // --- Node: poster tegak menyatu ke aliran, tanpa titik node ---
     const groups: NodeGroup[] = [];
     const pickables: THREE.Object3D[] = [];
     NODES.forEach((node) => {
@@ -1961,11 +1648,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       const accent =
         node.kind === "anchor" ? "#8fbc9f" : node.kind === "doomsday" ? "#e0e7ff" : "#b3bdf0";
 
-      // Poster menyatu dengan aliran: glow lembut di belakang poster
-      // berwarna campuran aksen benang dan cahaya sungai, bingkai rim
-      // yang lebih terasa, dan percik cahaya di tepi poster yang
-      // menghadap aliran. Poster terasa lahir dari benangnya, bukan
-      // tempelan terpisah.
       const palette = isOutside
         ? OUTSIDE_PALETTE
         : isFox
@@ -2009,13 +1691,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       ];
       const connectorMats: NodeGroup["connectorMats"] = [];
 
-      // Konektor serat energi halus dari aliran ke tepi poster:
-      // tabung energi melengkung (inti putih + glow) sepalet dengan
-      // alirannya, plus dua filamen tipis di sisinya. Bukan garis
-      // penghubung kurus — poster dan benang benar-benar menyatu.
       const nodePos = positions.get(node.id)!;
       const dotPos = dotPosition(node.id);
-      const stemEnd = dotPos.y - nodePos.y; // relatif ke pusat poster
+      const stemEnd = dotPos.y - nodePos.y;
       const stemStart = posterY - side * (h / 2);
       const startX = dotPos.x - nodePos.x;
       const sway = groups.length % 2 === 0 ? 0.16 : -0.16;
@@ -2048,8 +1726,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         group.add(tube);
         connectorMats.push({ mat, base: layer.opacity });
       }
-      // Percik cahaya di tepi poster yang menghadap aliran, menjahit
-      // poster ke glow sungai energinya.
       const splashMat = new THREE.SpriteMaterial({
         map: dot,
         color: new THREE.Color("#e0e7ff").lerp(new THREE.Color(accent), 0.35),
@@ -2066,8 +1742,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       billboard.add(splash);
       mats.push({ mat: splashMat, base: 0.2 });
 
-      // Foto karakter utama di dalam sudut poster, supaya tidak menabrak
-      // poster tetangga di timeline yang rapih ini.
       node.characters.slice(0, 2).forEach((nc, ci) => {
         const ch = CHARACTERS[nc.id];
         if (!ch) return;
@@ -2095,10 +1769,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       }
       const labelBase: [number, number] = big ? [5.0, 2.07] : [4.1, 1.69];
       label.scale.set(labelBase[0], labelBase[1], 1);
-      // Label di sisi luar poster (menjauhi garis) supaya tidak menabrak garis.
-      // Poster dalam tumpukan barengan yang punya lapisan lagi di sisi
-      // yang sama (Iron Man 2 di bawah Thor) labelnya lebih rapat ke
-      // poster supaya tidak menabrak lapisan di atasnya.
       label.position.y = side * (big ? 5.5 : node.id === "ironman2" ? 3.9 : 4.85);
       label.renderOrder = 9;
       billboard.add(label);
@@ -2122,7 +1792,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       });
     });
 
-    // Kamera terbang
     let fly: { t: number; dur: number; fromP: THREE.Vector3; toP: THREE.Vector3; fromT: THREE.Vector3; toT: THREE.Vector3 } | null = null;
     flyRef.current = (id: string | null) => {
       const target = id ? positions.get(id) : undefined;
@@ -2141,7 +1810,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       controls.autoRotate = false;
     };
 
-    // Interaksi klik (bedakan dari drag)
     const ray = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downAt: { x: number; y: number } | null = null;
@@ -2227,13 +1895,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         foreground.points.position.y = Math.cos(t * 0.06) * 0.8;
         for (const layer of starLayers) {
           layer.points.rotation.y += dt * layer.rotSpeed;
-          // Kelip bintang yang sangat pelan, tiap lapisan beda fase.
           (layer.points.material as THREE.PointsMaterial).opacity =
             layer.base * (0.88 + 0.12 * Math.sin(t * 0.9 + layer.phase));
         }
-        // Sungai energi beranimasi: shader aliran bergerak + berdenyut,
-        // serat petir berkelip tidak serentak, kabut cahaya bernapas,
-        // dan partikel mengalir mengikuti kurva garis utama maupun branch.
         for (const mat of energyMats) {
           mat.uniforms.uTime!.value = t;
         }
@@ -2271,8 +1935,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         }
       }
 
-      // Partikel dekat timeline memudar saat kamera jauh, supaya tidak
-      // menumpuk jadi gumpalan di tengah saat zoom out.
       const camDist = camera.position.distanceTo(controls.target);
       const nearFade = THREE.MathUtils.clamp(1.35 - camDist / 55, 0.12, 1);
       dust.mat.opacity = 0.3 * nearFade;
@@ -2281,30 +1943,23 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       for (const g of groups) {
         const isSel = g.node.id === sel;
         const threadDimmed = thread !== null && g.node.thread !== thread && g.node.kind !== "doomsday";
-        // Saat satu node dipilih, node yang tidak terhubung ikut meredup
-        // supaya garis korelasinya yang bicara.
         const focusDimmed =
           sel !== null && !isSel && !(connectedTo.get(sel)?.has(g.node.id) ?? false);
         const targetScale = isSel ? 1.18 : hoverId === g.node.id ? 1.08 : 1;
         const s = g.billboard.scale.x + (targetScale - g.billboard.scale.x) * Math.min(1, dt * 8);
         g.billboard.scale.setScalar(s);
-        // Hanya child poster/label yang menghadap kamera dan melayang halus;
-        // konektor energi di parent group tetap menempel ke aliran world space.
         g.billboard.quaternion.copy(camera.quaternion);
         if (!reduced) {
           g.billboard.position.y = Math.sin(t * 0.55 + g.phase) * 0.16;
           g.billboard.position.x = Math.sin(t * 0.38 + g.phase * 1.3) * 0.08;
           g.billboard.rotateZ(Math.sin(t * 0.45 + g.phase) * 0.025);
         }
-        // Label membesar adaptif saat kamera jauh, dibatasi 1.28x supaya
-        // tidak saling bertabrakan di era padat (2024–2028).
         const labelFactor = THREE.MathUtils.clamp(camDist / 45, 1, 1.28);
         g.label.scale.set(g.labelBase[0] * labelFactor, g.labelBase[1] * labelFactor, 1);
         const opacity = threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
         for (const { mat, base } of g.mats) {
           mat.opacity += (opacity * base - mat.opacity) * Math.min(1, dt * 6);
         }
-        // Konektor energi ikut meredup bersama posternya.
         for (const { mat, base } of g.connectorMats) {
           const uniform = mat.uniforms.uOpacity!;
           uniform.value += (opacity * base - uniform.value) * Math.min(1, dt * 6);
@@ -2322,7 +1977,6 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
         }
       }
 
-      // Korelasi hanya menyala untuk node yang sedang dipilih.
       for (const e of edgeMats) {
         const active = sel !== null && (e.from === sel || e.to === sel);
         const target = active ? 0.95 : 0;
@@ -2331,13 +1985,9 @@ export function Scene3D({ selectedId, visited, activeThread, focus, onSelect }: 
       }
 
       controls.update();
-      // Pan dibatasi di wilayah peta: kamera tidak bisa mengejar ujung
-      // aliran, jadi benang selalu keluar frame seolah tak berujung.
       controls.target.x = THREE.MathUtils.clamp(controls.target.x, -190, 190);
       controls.target.y = THREE.MathUtils.clamp(controls.target.y, -30, 30);
       controls.target.z = THREE.MathUtils.clamp(controls.target.z, -12, 12);
-      // Langit jauh mengikuti kamera: background tidak pernah didekati,
-      // jadi tidak menggumpal di zoom berapa pun.
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
     };

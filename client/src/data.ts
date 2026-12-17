@@ -1,7 +1,3 @@
-// Konten recap: ditulis ulang dengan kata-kata sendiri, Bahasa Indonesia gampang.
-// Urutan node = urutan KRONOLOGIS kejadian in-universe (bukan rilis),
-// mengikuti acuan roadtodoomsday.com/timeline; lihat CHRONO_ORDER di bawah.
-// Field `year` = tahun kejadian di dalam cerita, bukan tahun rilis.
 
 export type ThreadId = "semesta" | "avengers" | "bumi" | "doom";
 
@@ -733,8 +729,6 @@ NODES.push(
   },
 );
 
-
-// === Perluasan seluruh MCU (2026-12-17): semua film + serial Disney+ sampai Doomsday ===
 Object.assign(CHARACTERS, {
   tony: { id: "tony", name: "Tony Stark / Iron Man", actor: "Robert Downey Jr.", img: "char-tony", who: "Pendiri Avengers yang mati di Endgame. Wajahnya sama dengan Doctor Doom, tapi orangnya berbeda." },
   steve: { id: "steve", name: "Steve Rogers / Captain America", actor: "Chris Evans", img: "char-steve", who: "Captain America pertama. Pensiun ke masa lalu bersama Peggy dan mewariskan perisai ke Sam." },
@@ -805,21 +799,6 @@ NODES.push(
   { id: "xmen97", title: "X-Men '97 S1–S2", year: "kanon terpisah · 1997", kind: "missed", thread: "semesta", poster: "poster-xmen97", hook: "Animasi kelanjutan X-Men 90-an: Xavier dianggap mati, Magneto memimpin, Genosha dibantai.", characters: [{ id: "xavier", note: "Dianggap mati, ternyata dibawa Shi'ar untuk disembuhkan." }, { id: "magneto", note: "Mewarisi sekolah Xavier dan mencoba jalan damai." }], terms: [{ term: "Genosha", plain: "Negara mutan yang dibantai Sentinel raksasa dalam serangan yang mengubah segalanya." }], story: ["X-Men melanjutkan tanpa Xavier di bawah Magneto yang berjanji damai. Serangan Sentinel ke Genosha membunuh ribuan mutan termasuk Gambit, dan dalangnya Bastion yang memburu mutan dengan teknologi masa depan.", "X-Men melawan Bastion dan terlempar ke berbagai era waktu. Musim kedua melanjutkan perang mereka melawan Apocalypse."], ending: "Ini semesta animasi Fox, terpisah dari MCU — branch, bukan garis utama.", connects: [{ to: "xmen2000", label: "Keluarga X-Men yang sama, versi lain" }] },
 );
 
-// Urutan KRONOLOGIS kejadian in-universe (bukan urutan rilis), mengikuti
-// acuan https://roadtodoomsday.com/timeline (field urutan timeline-nya):
-// Captain America: The First Avenger (1943–45) paling awal, Captain Marvel
-// (1995), Iron Man (~2010), dst; Black Widow di antara Civil War dan Black
-// Panther (2016); Eternals sesudah Falcon (2023); Loki/What If di luar waktu
-// ditempel sesudah Endgame. Branch semesta lain tidak hidup di kalender
-// garis utama, jadi ditempatkan di titik sambungnya: blok Fox sebelum
-// Deadpool & Wolverine, Raimi sebelum No Way Home, Fantastic Four sesudah
-// Eyes of Wakanda/Thunderbolts*. Pengecualian dari pengelompokan acuan,
-// dicatat di DATA-PLAN: I Am Groot (2014, di antara Guardians 1–2) dan
-// branch animasi/alternatif ditempatkan di era asal cabangnya.
-// === Serial Marvel Television (2026-12-17): Peggy Carter, Punisher, dll ===
-// Netflix (Defenders Saga) resmi kanon MCU di timeline Disney+ sejak 2024;
-// Agent Carter kanon; Agents of S.H.I.E.L.D. kanon dengan catatan;
-// Inhumans/Runaways/Cloak & Dagger kanon longgar; Helstrom bukan MCU.
 Object.assign(CHARACTERS, {
   jarvis: { id: "jarvis", name: "Edwin Jarvis", actor: "James D'Arcy", img: "char-jarvis", who: "Kepala pelayan Howard Stark yang membantu Peggy. Namanya dipakai Tony untuk AI J.A.R.V.I.S." },
   coulson: { id: "coulson", name: "Phil Coulson", actor: "Clark Gregg", img: "char-coulson", who: "Agen S.H.I.E.L.D. yang mati ditusuk Loki di Avengers, lalu dihidupkan lagi diam-diam dan memimpin timnya sendiri." },
@@ -858,7 +837,7 @@ NODES.sort((a, b) => { const ia = CHRONO_ORDER.indexOf(a.id); const ib = CHRONO_
 export interface TourStep {
   title: string;
   body: string;
-  focus?: string; // node id to fly to
+  focus?: string;
   thread?: ThreadId;
 }
 
@@ -1043,24 +1022,13 @@ export const QUIZ: QuizQ[] = [
 export const nodeById = (id: string) => NODES.find((n) => n.id === id);
 export const threadById = (id: ThreadId) => THREADS.find((t) => t.id === id)!;
 
-// Status kanon tiap judul (keputusan 3A): badge di poster 3D, strip, dan
-// panel detail, supaya beda semesta langsung kebaca tanpa menghafal warna
-// garis. Kanon MCU = kejadian di Sacred Timeline (semesta Avengers).
-// Semesta lain = kanon di multiverse, tapi BUKAN kejadian di semesta
-// Avengers; branch-nya hanya menyentuh garis utama di titik karakternya
-// menyeberang. Di luar waktu = TVA/Watcher, tidak punya posisi tahun.
-// Animasi = formatnya animasi; status semestanya tetap disebut supaya
-// tidak dikira semuanya cabang (I Am Groot dan Eyes of Wakanda itu kanon
-// MCU, X-Men '97/Friendly Neighborhood/Zombies semesta terpisah).
 export type CanonKind = "mcu" | "other" | "outside" | "loose" | "nonmcu";
 
 export interface CanonInfo {
   kind: CanonKind;
   animated: boolean;
-  /** Teks badge pendek di poster/strip, huruf besar. */
   badge: string;
   color: string;
-  /** Penjelasan singkat perbedaan semestanya buat panel detail. */
   explain: string;
 }
 

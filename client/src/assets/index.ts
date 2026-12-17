@@ -150,7 +150,6 @@ import poster_xmen97 from "./poster-xmen97.webp";
 import poster_yfnspidey from "./poster-yfnspidey.webp";
 import poster_zombies from "./poster-zombies.webp";
 
-
 import char_ana from "./char-ana.webp";
 import char_blackbolt from "./char-blackbolt.webp";
 import char_coulson from "./char-coulson.webp";
