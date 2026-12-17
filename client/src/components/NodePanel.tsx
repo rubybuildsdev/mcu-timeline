@@ -1,0 +1,524 @@
+import { useState } from "react";
+import {
+  AlertTriangle,
+  BookOpen,
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
+  Eye,
+  EyeOff,
+  Link2,
+  Sparkles,
+  Star,
+  Users,
+  X,
+} from "lucide-react";
+import { CHARACTERS, canonOf, metaOf, nodeById, threadById } from "../data";
+import { IMG } from "../assets/index";
+
+const CONCURRENT_IDS = new Set([
+  "ironman2", "hulk2008", "thor1", "civilwar", "blackwidow", "antwasp", "infinitywar",
+]);
+const OUTSIDE_IDS = new Set(["loki", "whatif"]);
+
+function badgeLabel(node: { id: string; kind: string }, threadName: string): string {
+  const base = node.kind === "doomsday" ? "Tujuan akhir" : threadName;
+  if (OUTSIDE_IDS.has(node.id)) return `${base} · di luar waktu`;
+  if (CONCURRENT_IDS.has(node.id)) return `${base} · kejadian barengan`;
+  return base;
+}
+
+const LOGIC_NOTE: Record<string, string> = {
+  loki: "Cabang Di Luar Waktu berangkat dari titik The Avengers (2012), saat Loki kabur membawa Tesseract akibat Time Heist di Endgame. Dari posternya, untaian hijau zamrud-emas merentang lewat koridor luar untuk menjaga semua cabang timeline tetap hidup tanpa dipangkas TVA.",
+  "xmen-sequels":
+    "Branch Fox mengalir terbuka ke kanan dan menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline. Sub-branch yang memudar menandai timeline lama sebelum reset Days of Future Past.",
+  "deadpool-trilogy":
+    "Lengkungan kecil di atas branch Fox menandai Wade mengubah masa lalunya di post-credits Deadpool 2. Branch Fox tetap mengalir terpisah sampai jembatan emas menghubungkannya ke MCU di Deadpool & Wolverine dan Doomsday.",
+  xmen2000:
+    "Branch Fox (Bumi-10005) adalah semesta terpisah yang mengalir sejajar di atas Sacred Timeline dan menyentuh red line incursion. Jembatan emas di kanan menandai titik crossover ke semesta Avengers.",
+  xmen97:
+    "Animasi X-Men '97 ditempatkan di pangkal branch mutan bagian atas karena sama-sama berdiri di dunia mutan terpisah dari Sacred Timeline.",
+  ff: "Branch Fantastic Four (Bumi-828) bercabang di bagian bawah dan terus mengalir ke kanan menyentuh red line incursion. Jembatan emas di ujung kanan menandai kedatangan kapal mereka dan ancaman tabrakan menuju Doomsday.",
+  whatif:
+    "Ranting kecil yang muncul dari poster ini mewakili cabang-cabang episode What If...?. Setiap pilihan berbeda melahirkan semesta alternatif sendiri yang diamati Watcher dari luar waktu.",
+  zombies:
+    "Branch Zombies bercabang keluar dari era Infinity War dan mengalir terus ke kanan sebagai semesta alternatif gelap, tidak menyatu kembali ke Sacred Timeline.",
+  raimi:
+    "Branch Spider-Man Tobey di atas dan Andrew di bawah mengalir terpisah sebagai semesta sendiri. Jembatan emas tipis di titik No Way Home menandai momen singkat saat mantra Doctor Strange menarik mereka ke MCU.",
+  yfnspidey:
+    "Branch Friendly Neighborhood bercabang dari era Homecoming dan mengalir terbuka ke kanan sebagai semesta animasi mandiri dengan mentor Norman Osborn.",
+  dpw: "Jembatan emas tipis dari branch Fox turun ke titik ini untuk menandai penyeberangan resmi Wade dan Wolverine ke semesta utama tanpa melebur kedua timeline menjadi satu.",
+  doomsday:
+    "Dua jembatan incursion berwarna emas menghubungkan branch Fox di atas dan Fantastic Four di bawah tepat ke titik ini: pertemuan tiga Bumi yang menjadi panggung Avengers: Doomsday.",
+};
+
+type PanelTab = "cerita" | "karakter" | "koneksi";
+
+export function NodePanel({
+  nodeId,
+  isWatched,
+  hideSpoiler,
+  hasPrev,
+  hasNext,
+  onPrev,
+  onNext,
+  onToggleWatched,
+  onClose,
+  onJump,
+  onOpenComingSoon,
+}: {
+  nodeId: string;
+  isWatched: boolean;
+  hideSpoiler: boolean;
+  hasPrev: boolean;
+  hasNext: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+  onToggleWatched: () => void;
+  onClose: () => void;
+  onJump: (id: string) => void;
+  onOpenComingSoon: () => void;
+}) {
+  const node = nodeById(nodeId)!;
+  const thread = threadById(node.thread);
+  const canon = canonOf(node.id);
+  const meta = metaOf(node.id);
+  const [tab, setTab] = useState<PanelTab>("cerita");
+  const [openChar, setOpenChar] = useState<string | null>(null);
+  const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+  const [confirmSpoiler, setConfirmSpoiler] = useState(false);
+
+  const isBlurred = hideSpoiler && !spoilerRevealed;
+  const accent = node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : thread.color;
+  const charAndTermsCount = node.characters.length + node.terms.length;
+  const mediaLabel = meta.mediaType === "movie" ? "Film" : meta.mediaType === "special" ? "Spesial" : "Serial";
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="shrink-0 border-b border-white/[0.08] p-3.5 pb-2.5 sm:p-4 sm:pb-3.5">
+        <div className="flex gap-3 sm:gap-3.5">
+          <img
+            src={IMG[node.poster]}
+            alt={`Poster ${node.title}`}
+            className="h-[5.6rem] w-[3.75rem] shrink-0 rounded-xl border object-cover sm:h-[7.5rem] sm:w-[5rem]"
+            style={{ borderColor: accent + "99" }}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-1.5">
+              <span className="flex min-w-0 flex-wrap items-center gap-1">
+                <span
+                  className="font-display max-w-full truncate rounded-full px-2 py-0.5 text-[9.5px] font-bold sm:text-[10px]"
+                  style={{ background: accent + "24", color: accent }}
+                >
+                  {badgeLabel(node, thread.name)}
+                </span>
+                <span
+                  className="font-display shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-bold sm:text-[10px]"
+                  style={{ borderColor: canon.color + "66", background: canon.color + "18", color: canon.color }}
+                >
+                  {canon.badge}
+                </span>
+              </span>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  disabled={!hasPrev}
+                  aria-label="Poster sebelumnya"
+                  title="Poster sebelumnya (Panah Kiri)"
+                  onClick={onPrev}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--dim)] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-25"
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!hasNext}
+                  aria-label="Poster berikutnya"
+                  title="Poster berikutnya (Panah Kanan)"
+                  onClick={onNext}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--dim)] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-25"
+                >
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Tutup panel detail"
+                  onClick={onClose}
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--dim)] transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <h2 className="font-display mt-1 text-[1.06rem] font-extrabold leading-tight tracking-tight sm:mt-1.5 sm:text-[1.2rem]">
+              {node.title}
+            </h2>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-white/80 sm:mt-1 sm:gap-x-2 sm:text-[11.5px]">
+              <span style={{ color: accent }}>
+                {node.kind === "doomsday" ? node.year : `Timeline: ${node.year}`}
+              </span>
+              <span className="text-white/35">·</span>
+              <span>
+                {mediaLabel} {meta.releaseYear}
+              </span>
+              <span className="text-white/35">·</span>
+              <span className="inline-flex items-center gap-0.5 text-[#fbbf24]">
+                <Star size={11} className="fill-[#fbbf24] text-[#fbbf24]" aria-hidden="true" />
+                {meta.imdb !== null ? meta.imdb.toFixed(1) : "TBA"}
+              </span>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:mt-2">
+              <button
+                type="button"
+                aria-pressed={isWatched}
+                onClick={onToggleWatched}
+                className={`font-display inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  isWatched
+                    ? "border-[#8fbc9f] bg-[#8fbc9f]/20 text-[#a7f3d0] hover:bg-[#8fbc9f]/30"
+                    : "border-white/20 bg-white/[0.05] text-white/90 hover:border-white/40 hover:bg-white/[0.1]"
+                }`}
+              >
+                <Check size={12} strokeWidth={3} aria-hidden="true" />
+                {isWatched ? "Sudah ditonton" : "Tandai sudah ditonton"}
+              </button>
+              {meta.fastTrack && (
+                <span className="rounded-full bg-[#fbbf24]/15 px-2 py-0.5 text-[9.5px] font-bold text-[#fde68a] sm:text-[10px]">
+                  Fast Track
+                </span>
+              )}
+              {meta.optional && (
+                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white/70 sm:text-[10px]">
+                  Opsional
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mt-2 overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5 sm:mt-3 sm:px-3 sm:py-2">
+          <p className={`text-[12px] leading-snug text-white/90 transition sm:text-[13px] ${isBlurred ? "select-none blur-sm" : ""}`}>
+            {node.hook}
+          </p>
+          {isBlurred && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[2px]">
+              <button
+                type="button"
+                onClick={() => setConfirmSpoiler(true)}
+                className="font-display inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/20 bg-[#0b0f1c]/90 px-3 py-1 text-[11px] font-bold text-white transition hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
+                <Eye size={12} aria-hidden="true" /> Intip spoiler judul ini
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Bagian detail poster"
+          className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-white/[0.05] p-1 sm:mt-3"
+        >
+          {(
+            [
+              { id: "cerita", label: "Cerita & Ending" },
+              { id: "karakter", label: `Karakter (${charAndTermsCount})` },
+              { id: "koneksi", label: `Koneksi (${node.connects.length})` },
+            ] as const
+          ).map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.id)}
+                className={`font-display min-h-8 rounded-lg px-2 py-1.5 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                  active ? "bg-white/[0.14] text-white shadow-sm" : "text-white/60 hover:text-white/90"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4 pb-safe">
+        {tab === "cerita" && (
+          <div className="space-y-4">
+            {node.subPosters && (
+              <div className="grid grid-cols-3 gap-2">
+                {node.subPosters.map((sp) => (
+                  <figure key={sp.img}>
+                    <img
+                      src={IMG[sp.img]}
+                      alt={`Poster ${sp.label}`}
+                      className="h-28 w-full rounded-lg border border-white/10 object-cover"
+                    />
+                    <figcaption className="mt-1 text-center text-[10.5px] font-semibold text-[var(--dim)]">
+                      {sp.label}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+
+            <div className="relative space-y-4">
+              <div className={`space-y-4 transition ${isBlurred ? "pointer-events-none select-none blur-md" : ""}`}>
+                <section aria-label="Isi film">
+                  <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                    <Clapperboard size={14} aria-hidden="true" /> Ringkasan cerita
+                  </h3>
+                  <div className="mt-2 space-y-2.5">
+                    {node.story.map((para, i) => (
+                      <p key={i} className="text-[13.5px] leading-[1.7] text-white/85">
+                        {para}
+                      </p>
+                    ))}
+                  </div>
+                </section>
+
+                <section
+                  aria-label="Spoiler ending"
+                  className="rounded-xl border p-3.5"
+                  style={{ borderColor: accent + "55", background: accent + "12" }}
+                >
+                  <h3
+                    className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em]"
+                    style={{ color: accent }}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />{" "}
+                    {node.kind === "doomsday" ? "Modal penting ke bioskop" : "Ending & kenapa penting"}
+                  </h3>
+                  <p className="mt-1.5 text-[13.5px] leading-[1.7] text-white/95">{node.ending}</p>
+                </section>
+              </div>
+
+              {isBlurred && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-xl bg-black/45 p-5 text-center backdrop-blur-[2px]">
+                  <EyeOff size={24} className="text-[var(--accent)]" aria-hidden="true" />
+                  <p className="font-display mt-2 text-sm font-bold text-white">Mode Hide Spoiler aktif</p>
+                  <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-[var(--dim)]">
+                    Ringkasan cerita dan ending disembunyikan agar tontonanmu tetap aman.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmSpoiler(true)}
+                    className="font-display mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-1.5 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <Eye size={13} aria-hidden="true" /> Intip spoiler judul ini
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === "karakter" && (
+          <div className="space-y-5">
+            <section aria-label="Karakter">
+              <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                <Users size={14} aria-hidden="true" /> Tokoh kunci
+              </h3>
+              <ul className="mt-2.5 space-y-2.5">
+                {node.characters.map((nc) => {
+                  const ch = CHARACTERS[nc.id]!;
+                  const open = openChar === nc.id;
+                  return (
+                    <li
+                      key={nc.id}
+                      className="flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5"
+                    >
+                      <img
+                        src={IMG[ch.img]}
+                        alt={`Foto ${ch.name}`}
+                        className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                        loading="lazy"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display text-[13px] font-bold leading-tight text-white">
+                          {ch.name}
+                          {nc.isNew && (
+                            <span className="ml-1.5 rounded-full bg-[#c8ab7226] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--accent)]">
+                              baru
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-[11px] text-[var(--dim)]">{ch.actor}</p>
+                        <p className={`mt-1 text-[12.5px] leading-relaxed text-white/80 ${isBlurred ? "select-none blur-sm" : ""}`}>
+                          {nc.note}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setOpenChar(open ? null : nc.id)}
+                          aria-expanded={open}
+                          className="mt-1 min-h-7 text-[11.5px] font-semibold text-[var(--accent)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                        >
+                          {open ? "Tutup profil" : "Profil singkat"}
+                        </button>
+                        {open && (
+                          <p className={`mt-1 text-[12px] leading-relaxed text-[var(--dim)] ${isBlurred ? "select-none blur-sm" : ""}`}>
+                            {ch.who}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {node.terms.length > 0 && (
+              <section aria-label="Istilah yang dijelaskan">
+                <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                  <BookOpen size={14} aria-hidden="true" /> Istilah penting
+                </h3>
+                <dl className="mt-2.5 space-y-2">
+                  {node.terms.map((t) => (
+                    <div key={t.term} className="rounded-xl border border-white/[0.07] bg-white/[0.03] px-3 py-2.5">
+                      <dt className="font-display text-[13px] font-bold" style={{ color: accent }}>
+                        {t.term}
+                      </dt>
+                      <dd className="mt-0.5 text-[12.5px] leading-relaxed text-white/80">{t.plain}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+          </div>
+        )}
+
+        {tab === "koneksi" && (
+          <div className="space-y-4">
+            <section
+              aria-label="Status kanon dan semesta"
+              className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3"
+            >
+              <h3
+                className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em]"
+                style={{ color: canon.color }}
+              >
+                Status kanon · {canon.badge}
+              </h3>
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{canon.explain}</p>
+            </section>
+
+            {LOGIC_NOTE[node.id] && (
+              <section
+                aria-label="Logika benang di peta"
+                className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3"
+              >
+                <h3 className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ddd6fe]">
+                  Posisi benang di peta 3D
+                </h3>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{LOGIC_NOTE[node.id]}</p>
+              </section>
+            )}
+
+            {node.kind === "doomsday" && (
+              <button
+                type="button"
+                onClick={onOpenComingSoon}
+                className="flex w-full items-center gap-3 rounded-xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 p-3 text-left transition hover:bg-[#fbbf24]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+              >
+                <Calendar size={18} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="font-display block text-[13px] font-bold text-[#fde68a]">
+                    Lanjut ke Avengers: Secret Wars (2027)
+                  </span>
+                  <span className="block text-[11px] text-white/75">
+                    Lihat jadwal resmi 2027 &amp; Phase 7 (2028)
+                  </span>
+                </span>
+                <ChevronRight size={15} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
+              </button>
+            )}
+
+            {node.connects.length > 0 && (
+              <section aria-label="Nyambung ke mana">
+                <h3 className="font-display flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
+                  <Link2 size={14} aria-hidden="true" /> Terhubung ke
+                </h3>
+                <div className="mt-2.5 space-y-2">
+                  {node.connects.map((c) => {
+                    const target = nodeById(c.to);
+                    if (!target) return null;
+                    return (
+                      <button
+                        key={c.to + c.label}
+                        type="button"
+                        onClick={() => onJump(target.id)}
+                        className="flex w-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5 text-left transition hover:border-white/25 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                      >
+                        <img
+                          src={IMG[target.poster]}
+                          alt={`Poster ${target.title}`}
+                          className="h-12 w-9 shrink-0 rounded-md object-cover"
+                          loading="lazy"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="font-display block truncate text-[13px] font-bold text-white">
+                            {target.title}
+                          </span>
+                          <span className="block text-[11.5px] leading-snug text-[var(--dim)]">{c.label}</span>
+                        </span>
+                        <ChevronRight size={15} className="shrink-0 text-[var(--dim)]" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+
+      {confirmSpoiler && isBlurred && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-label={`Peringatan spoiler ${node.title}`}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmSpoiler(false)}
+        >
+          <div
+            className="cosmic-glass rise-in w-full max-w-sm rounded-2xl border border-[#fbbf24]/35 p-5 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#fbbf24]/15 text-[#fbbf24]">
+              <AlertTriangle size={22} aria-hidden="true" />
+            </div>
+            <h3 className="font-display mt-3 text-base font-extrabold text-white">
+              Peringatan Spoiler
+            </h3>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-white/80">
+              Bagian ini berisi alur cerita, ending, dan catatan karakter penting untuk{" "}
+              <strong className="text-white">{node.title}</strong>. Yakin mau membukanya sekarang?
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmSpoiler(false)}
+                className="font-display min-h-10 flex-1 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpoilerRevealed(true);
+                  setConfirmSpoiler(false);
+                }}
+                className="font-display min-h-10 flex-1 rounded-full bg-[#fbbf24] px-4 py-2 text-xs font-bold text-[#141008] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                Ya, buka spoiler
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

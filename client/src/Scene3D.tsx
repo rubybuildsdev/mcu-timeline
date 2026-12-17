@@ -13,6 +13,8 @@ interface Props {
   focus: { id: string | null; nonce: number };
   onSelect: (id: string) => void;
   onToggleWatched: (id: string) => void;
+  onOpenComingSoon?: () => void;
+  onReady?: () => void;
 }
 
 export const TIMELINE_Y = 0;
@@ -512,10 +514,12 @@ export function Scene3D({
   focus,
   onSelect,
   onToggleWatched,
+  onOpenComingSoon,
+  onReady,
 }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const stateRef = useRef({ selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched });
-  stateRef.current = { selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched };
+  const stateRef = useRef({ selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched, onOpenComingSoon, onReady });
+  stateRef.current = { selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched, onOpenComingSoon, onReady };
   const flyRef = useRef<((id: string | null) => void) | null>(null);
 
   useEffect(() => {
@@ -1200,10 +1204,10 @@ export function Scene3D({
 
       const layers: { r: number; opacity: number; core: number; order: number }[] = isThick
         ? [
-            { r: radius * 2.25, opacity: 0.055 * intensity, core: 0, order: 1 },
-            { r: radius * 1.55, opacity: 0.11 * intensity, core: 0.14, order: 2 },
-            { r: radius * 1.02, opacity: 0.25 * intensity, core: 0.38, order: 3 },
-            { r: radius * 0.52, opacity: 0.76 * intensity, core: 0.9, order: 4 },
+            { r: radius * 2.1, opacity: 0.07 * intensity, core: 0, order: 1 },
+            { r: radius * 1.45, opacity: 0.15 * intensity, core: 0.18, order: 2 },
+            { r: radius * 0.96, opacity: 0.34 * intensity, core: 0.44, order: 3 },
+            { r: radius * 0.58, opacity: 0.86 * intensity, core: 0.92, order: 4 },
           ]
         : [
             { r: radius * 3.0, opacity: 0.055 * intensity, core: 0, order: 1 },
@@ -1291,7 +1295,7 @@ export function Scene3D({
         const ampPhase = Math.random() * Math.PI * 2;
         const freq = 0.14 + (f % 4) * 0.075;
         const dirSign = f % 2 === 0 ? 1 : -1;
-        const bandMul = isThick ? 0.52 + (f % 3) * 0.24 : 0.68;
+        const bandMul = isThick ? 0.24 + (f % 3) * 0.14 : 0.42;
         const pts: THREE.Vector3[] = [];
         const samples = Math.round(THREE.MathUtils.clamp(length * 0.55, 110, 340));
         const frames = curve.computeFrenetFrames(samples, false);
@@ -1302,7 +1306,7 @@ export function Scene3D({
           const binormal = frames.binormals[Math.min(i, samples)]!;
           const theta = dirSign * (u * length * freq + phase) + Math.sin(u * 18 + phase) * 0.75;
           const taper = opts.noTaper ? 1 : Math.min(1, Math.min(u, 1 - u) * 14);
-          const amp = radius * (bandMul + 0.36 * Math.sin(u * length * 0.14 + ampPhase)) * taper;
+          const amp = radius * (bandMul + (isThick ? 0.18 : 0.22) * Math.sin(u * length * 0.14 + ampPhase)) * taper;
           pts.push(
             p
               .clone()
@@ -1400,7 +1404,7 @@ export function Scene3D({
     );
     addEnergyStream(mainCurve, 1.35, MAIN_PALETTE, {
       particles: 56,
-      tendrils: 22,
+      tendrils: 6,
       filaments: 9,
       flowSpeed: 2.6,
       intensity: 0.96,
@@ -1431,50 +1435,71 @@ export function Scene3D({
       intensity: 0.72,
     });
 
+    const addNexusFlare = (x: number, y: number, color: string, size = 4.6, opacity = 0.58) => {
+      const mat = new THREE.SpriteMaterial({
+        map: dot,
+        color: new THREE.Color(color),
+        transparent: true,
+        depthWrite: false,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(x, y, -1.15);
+      sp.scale.set(size * 1.45, size, 1);
+      sp.renderOrder = 5;
+      timelineDecor.add(sp);
+    };
+
     const ffCurve = curveOf([
-      [96, -0.35], [103, -4.5], [111, -13.2], [119, -19.2],
+      [90, 0], [95, 0], [99, -1.1], [104, -5.8], [111, -13.4], [119, -19.2],
       [126, -20.6], [140, -20.5], [doomsdayX, -20.2], [doomsdayX + 26, -19.8],
     ]);
     addEnergyStream(ffCurve, 0.6, FF_PALETTE, {
       particles: 12,
-      tendrils: 5,
+      tendrils: 2,
       filaments: 4,
-      intensity: 0.72,
+      intensity: 0.74,
     });
+    addNexusFlare(95, 0, FF_PALETTE.b, 5.2, 0.52);
 
     const tobeyCurve = curveOf(
       [
-        [spideyX - 18, 0.35], [spideyX - 10, 5.2], [spideyX - 4, 12.2],
-        [spideyX, 14.5], [spideyX + 10, 15.2], [spideyX + 26, 15.6],
+        [spideyX - 24, 0], [spideyX - 18, 0], [spideyX - 14, 1.3], [spideyX - 9.5, 5.6],
+        [spideyX - 4, 12.2], [spideyX, 14.5], [spideyX + 10, 15.2], [spideyX + 26, 15.6],
       ],
       -1.2,
     );
     addEnergyStream(tobeyCurve, 0.32, STREAM_PALETTE, {
       particles: 6,
-      tendrils: 3,
+      tendrils: 0,
       filaments: 2,
-      intensity: 0.66,
+      intensity: 0.68,
     });
+    addNexusFlare(spideyX - 18, 0, STREAM_PALETTE.b, 4.2, 0.48);
     const andrewCurve = curveOf(
       [
-        [spideyX - 17, -0.35], [spideyX - 9, -5.0], [spideyX - 4, -11.5],
-        [spideyX, -13.5], [spideyX + 10, -14.2], [spideyX + 26, -14.6],
+        [spideyX - 23, 0], [spideyX - 17, 0], [spideyX - 13, -1.2], [spideyX - 8.5, -5.4],
+        [spideyX - 4, -11.5], [spideyX, -13.5], [spideyX + 10, -14.2], [spideyX + 26, -14.6],
       ],
       -1.2,
     );
     addEnergyStream(andrewCurve, 0.32, STREAM_PALETTE, {
       particles: 6,
-      tendrils: 3,
+      tendrils: 0,
       filaments: 2,
-      intensity: 0.66,
+      intensity: 0.68,
     });
+    addNexusFlare(spideyX - 17, 0, STREAM_PALETTE.b, 4.2, 0.48);
 
     const openBranchDown = (cx: number, depth: number, palette: EnergyPalette) => {
       const arc = curveOf([
-        [cx - 12, -0.35], [cx - 6.5, depth * 0.36], [cx - 3.2, depth * 0.85],
-        [cx, depth], [cx + 10, depth * 1.03], [cx + 24, depth * 1.05],
+        [cx - 18, 0], [cx - 12.5, 0], [cx - 9.2, depth * 0.12], [cx - 6.2, depth * 0.44],
+        [cx - 3.2, depth * 0.86], [cx, depth], [cx + 10, depth * 1.03], [cx + 24, depth * 1.05],
       ], -1.25);
-      addEnergyStream(arc, 0.32, palette, { particles: 6, tendrils: 3, filaments: 2, intensity: 0.66 });
+      addEnergyStream(arc, 0.32, palette, { particles: 6, tendrils: 0, filaments: 2, intensity: 0.68 });
+      addNexusFlare(cx - 12.5, 0, palette.b, 4.0, 0.45);
     };
     openBranchDown(mainX("homecoming"), -14, STREAM_PALETTE);
     openBranchDown(mainX("infinitywar"), -17.5, STREAM_PALETTE);
@@ -1487,32 +1512,37 @@ export function Scene3D({
     );
 
     const outsideCurve = curveOf([
-      [avengersX, 0.45], [avengersX + 3.5, 4.5], [avengersX + 8.5, 11.4],
-      [avengersX + 18, 13.2], [(avengersX + endgameX) * 0.5, 13.3],
+      [avengersX - 7, 0], [avengersX - 1.5, 0], [avengersX + 2.4, 1.3], [avengersX + 5.8, 5.4],
+      [avengersX + 10.2, 11.6], [avengersX + 18, 13.2], [(avengersX + endgameX) * 0.5, 13.3],
       [endgameX - 8, 13.4], [endgameX, 13.4], [endgameX + 6.1, 13.6],
       [endgameX + 12.2, 13.4], [endgameX + 20, 14.4], [endgameX + 28, 15.6],
-    ], -1.35);
+    ], -1.25);
     addEnergyStream(outsideCurve, 0.6, OUTSIDE_PALETTE, {
       particles: 12,
-      tendrils: 4,
+      tendrils: 2,
       filaments: 4,
-      intensity: 0.78,
+      intensity: 0.8,
     });
+    addNexusFlare(avengersX - 1.5, 0, OUTSIDE_PALETTE.b, 5.8, 0.62);
 
     const addCrossoverBridge = (pts: [number, number][]) => {
-      addEnergyStream(curveOf(pts, -1.42), 0.3, CROSSOVER_PALETTE, {
-        particles: 5,
-        tendrils: 2,
+      addEnergyStream(curveOf(pts, -1.25), 0.3, CROSSOVER_PALETTE, {
+        particles: 4,
+        tendrils: 0,
         filaments: 2,
         flowSpeed: 3.4,
-        intensity: 0.74,
+        intensity: 0.78,
       });
+      const start = pts[0]!;
+      const end = pts[pts.length - 1]!;
+      addNexusFlare(start[0], start[1], CROSSOVER_PALETTE.b, 3.8, 0.56);
+      addNexusFlare(end[0], end[1], CROSSOVER_PALETTE.b, 4.4, 0.58);
     };
-    addCrossoverBridge([[dpwX, 19.8], [dpwX - 1.4, 10.5], [dpwX + 0.6, 0.45]]);
-    addCrossoverBridge([[spideyX, 14.5], [spideyX + 0.8, 7.2], [spideyX, 0.45]]);
-    addCrossoverBridge([[spideyX, -13.5], [spideyX - 0.8, -6.8], [spideyX, -0.45]]);
-    addCrossoverBridge([[doomsdayX - 5, 19.8], [doomsdayX - 2.2, 10.4], [doomsdayX, 0.5]]);
-    addCrossoverBridge([[doomsdayX - 4, -20.2], [doomsdayX - 1.6, -10.2], [doomsdayX, -0.5]]);
+    addCrossoverBridge([[dpwX - 1.8, 19.8], [dpwX, 19.2], [dpwX - 0.8, 10.4], [dpwX + 0.3, 1.0], [dpwX + 2.2, 0]]);
+    addCrossoverBridge([[spideyX - 1.5, 14.5], [spideyX + 0.1, 13.8], [spideyX + 0.4, 7.2], [spideyX, 0.9], [spideyX + 1.6, 0]]);
+    addCrossoverBridge([[spideyX - 1.5, -13.5], [spideyX - 0.1, -12.8], [spideyX - 0.4, -6.8], [spideyX, -0.9], [spideyX + 1.6, 0]]);
+    addCrossoverBridge([[doomsdayX - 7, 19.8], [doomsdayX - 5, 19.2], [doomsdayX - 2.3, 10.4], [doomsdayX - 0.4, 1.0], [doomsdayX + 1.6, 0]]);
+    addCrossoverBridge([[doomsdayX - 6, -20.2], [doomsdayX - 4, -19.6], [doomsdayX - 1.8, -10.2], [doomsdayX - 0.3, -1.0], [doomsdayX + 1.6, 0]]);
 
     const addStrandLabel = (
       text: string,
@@ -1959,16 +1989,20 @@ export function Scene3D({
     };
     controls.addEventListener("start", onControlStart);
     const onDown = (ev: PointerEvent) => {
-      downAt = { x: ev.clientX, y: ev.clientY };
+      if (ev.button === 0) downAt = { x: ev.clientX, y: ev.clientY };
       fly = null;
       controls.autoRotate = false;
     };
     const onUp = (ev: PointerEvent) => {
-      if (!downAt) return;
+      if (ev.button !== 0 || !downAt) return;
       const moved = Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y);
       downAt = null;
       if (moved > 6) return;
       const id = pick(ev);
+      if (id === "__coming_soon_sw__") {
+        stateRef.current.onOpenComingSoon?.();
+        return;
+      }
       if (id) stateRef.current.onSelect(id);
     };
     const onMove = (ev: PointerEvent) => {
@@ -1976,17 +2010,7 @@ export function Scene3D({
       renderer.domElement.style.cursor = hoverId ? "pointer" : "grab";
     };
     const onContext = (ev: MouseEvent) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-      ray.setFromCamera(pointer, camera);
-      const hits = ray.intersectObjects(pickables, false);
-      const hit = hits[0];
-      const id = hit ? ((hit.object.userData.nodeId as string) ?? null) : null;
-      if (id) {
-        ev.preventDefault();
-        stateRef.current.onToggleWatched(id);
-      }
+      ev.preventDefault();
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
@@ -2004,8 +2028,79 @@ export function Scene3D({
     const ro = new ResizeObserver(resize);
     ro.observe(mount);
 
+    const swTimelineBase = positions.get("doomsday")?.clone() ?? new THREE.Vector3(doomsdayX + 2.4, 6.5, 0);
+    const swReleaseBase = releasePositions.get("doomsday")?.clone() ?? swTimelineBase.clone();
+    const swTimelinePos = swTimelineBase.clone().add(new THREE.Vector3(14.5, 0, 0));
+    const swReleasePos = swReleaseBase.clone().add(new THREE.Vector3(14.5, 0, 0));
+    const swGroup = new THREE.Group();
+    swGroup.position.copy(stateRef.current.orderMode === "release" ? swReleasePos : swTimelinePos);
+    const swCanvas = document.createElement("canvas");
+    swCanvas.width = 512;
+    swCanvas.height = 768;
+    const swCtx = swCanvas.getContext("2d");
+    if (swCtx) {
+      const grad = swCtx.createLinearGradient(0, 0, 0, 768);
+      grad.addColorStop(0, "#171426");
+      grad.addColorStop(0.55, "#0d0f1a");
+      grad.addColorStop(1, "#1e160d");
+      swCtx.fillStyle = grad;
+      swCtx.fillRect(0, 0, 512, 768);
+      swCtx.strokeStyle = "rgba(251, 191, 36, 0.72)";
+      swCtx.lineWidth = 10;
+      swCtx.setLineDash([22, 14]);
+      swCtx.strokeRect(20, 20, 472, 728);
+      swCtx.setLineDash([]);
+      swCtx.fillStyle = "rgba(251, 191, 36, 0.16)";
+      swCtx.fillRect(104, 150, 304, 48);
+      swCtx.strokeStyle = "rgba(251, 191, 36, 0.6)";
+      swCtx.lineWidth = 2;
+      swCtx.strokeRect(104, 150, 304, 48);
+      swCtx.textAlign = "center";
+      swCtx.fillStyle = "#fde68a";
+      swCtx.font = "700 22px system-ui, sans-serif";
+      swCtx.fillText("COMING SOON", 256, 182);
+      swCtx.fillStyle = "rgba(226, 232, 240, 0.72)";
+      swCtx.font = "700 26px system-ui, sans-serif";
+      swCtx.fillText("AVENGERS", 256, 330);
+      swCtx.fillStyle = "#ffffff";
+      swCtx.font = "800 58px system-ui, sans-serif";
+      swCtx.fillText("SECRET", 256, 402);
+      swCtx.fillText("WARS", 256, 468);
+      swCtx.fillStyle = "#fbbf24";
+      swCtx.font = "700 30px system-ui, sans-serif";
+      swCtx.fillText("17 DES 2027", 256, 558);
+      swCtx.fillStyle = "rgba(203, 213, 225, 0.62)";
+      swCtx.font = "600 20px system-ui, sans-serif";
+      swCtx.fillText("PENUTUP PHASE 6", 256, 616);
+    }
+    const swTex = new THREE.CanvasTexture(swCanvas);
+    swTex.colorSpace = THREE.SRGBColorSpace;
+    const swMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 10.8),
+      new THREE.MeshBasicMaterial({ map: swTex, transparent: true, opacity: 0.94 }),
+    );
+    swMesh.userData = { nodeId: "__coming_soon_sw__" };
+    swGroup.add(swMesh);
+    pickables.push(swMesh);
+    scene.add(swGroup);
+    const swLineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-10.2, 0, -0.2),
+      new THREE.Vector3(-3.8, 0, -0.2),
+    ]);
+    const swLineMat = new THREE.LineDashedMaterial({
+      color: "#fbbf24",
+      dashSize: 0.9,
+      gapSize: 0.55,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const swLine = new THREE.Line(swLineGeo, swLineMat);
+    swLine.computeLineDistances();
+    swGroup.add(swLine);
+
     const clock = new THREE.Clock();
     let raf = 0;
+    let readySent = false;
     const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
     const tick = () => {
@@ -2015,6 +2110,7 @@ export function Scene3D({
       const { selectedId: sel, watched: wat, visibleIds: visIds, orderMode: ord, activeThread: thread } = stateRef.current;
       timelineDecor.visible = ord === "timeline";
       releaseDecor.visible = ord === "release";
+      swGroup.position.lerp(ord === "release" ? swReleasePos : swTimelinePos, Math.min(1, dt * 6));
 
       if (fly) {
         fly.t += dt / fly.dur;
@@ -2137,6 +2233,10 @@ export function Scene3D({
       controls.target.z = THREE.MathUtils.clamp(controls.target.z, -12, 12);
       sky.position.copy(camera.position);
       renderer.render(scene, camera);
+      if (!readySent) {
+        readySent = true;
+        stateRef.current.onReady?.();
+      }
     };
     tick();
 

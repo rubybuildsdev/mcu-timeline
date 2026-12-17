@@ -789,15 +789,15 @@ NODES.push(
   { id: "holiday", title: "The Guardians of the Galaxy Holiday Special", year: "Des 2025", kind: "missed", thread: "bumi", poster: "poster-holiday", hook: "Mantis dan Drax menculik Kevin Bacon sebagai hadiah Natal untuk Quill.", characters: [{ id: "quill", note: "Masih berduka atas Gamora." }, { id: "rocket", note: "Mendapat lengan Bucky sebagai hadiah Natal." }], terms: [{ term: "Knowhere", plain: "Markas Guardians, kepala Celestial mati yang dijadikan kota." }], story: ["Mantis yang ternyata saudari tiri Quill ingin menghiburnya saat Natal dengan menculik pahlawan masa kecilnya, aktor Kevin Bacon, langsung dari Bumi.", "Kevin Bacon akhirnya tampil sukarela dan menghibur semua orang di Knowhere. Quill tahu bahwa Mantis adalah saudarinya."], ending: "Keluarga Guardians makin erat sebelum perpisahan mereka di Vol. 3.", connects: [{ to: "gotg3", label: "Perpisahan Guardians" }] },
   { id: "secretinvasion", title: "Secret Invasion", year: "2026", kind: "missed", thread: "bumi", poster: "poster-secretinvasion", hook: "Skrull menyusup jadi pejabat dunia; Fury yang menua harus membongkarnya tanpa Avengers.", characters: [{ id: "fury", note: "Baru turun dari stasiun luar angkasa S.A.B.E.R." }, { id: "gravik", note: "Pemimpin Skrull pemberontak yang dendam kepada Fury.", isNew: true }], terms: [{ term: "Super Skrull", plain: "Skrull yang diberi DNA banyak pahlawan sekaligus, termasuk Captain Marvel." }], story: ["Skrull yang dijanjikan planet baru oleh Fury selama 30 tahun memberontak di bawah Gravik, menyusup jadi pejabat, dan memicu perang antarnegara. Maria Hill dan Talos gugur.", "G'iah, anak Talos, menyusup dan mengambil serum Super Skrull lalu membunuh Gravik. Presiden AS malah menyatakan semua alien musuh negara dan memburu mereka."], ending: "Fury kembali ke luar angkasa bersama istrinya yang Skrull, sementara G'iah jadi Skrull terkuat di Bumi. Dampak politiknya masih menggantung.", connects: [{ to: "marvels", label: "Fury di S.A.B.E.R." }, { to: "bnw", label: "Politik dunia yang paranoid" }] },
   { id: "echo", title: "Echo", year: "~2025", kind: "missed", thread: "avengers", poster: "poster-echo", hook: "Maya Lopez pulang ke kampung Choctaw dan menghadapi Kingpin, ayah angkatnya.", characters: [{ id: "maya", note: "Pembunuh tuli mantan anak buah Kingpin.", isNew: true }, { id: "kingpin", note: "Masih hidup setelah ditembak Maya di Hawkeye." }], terms: [{ term: "Echo leluhur", plain: "Kemampuan Maya memanggil kekuatan dan ingatan leluhur perempuannya." }], story: ["Maya yang menembak Kingpin di Hawkeye kabur ke Oklahoma dengan niat merebut kerajaan kriminalnya. Kingpin ternyata masih hidup dan datang menawarinya kembali.", "Maya terhubung dengan leluhur Choctaw-nya, mendapat kekuatan baru, lalu meredakan trauma Kingpin lewat ingatan masa kecilnya alih-alih membunuhnya."], ending: "Maya menetap melindungi kampungnya. Di post-credits, Kingpin melihat berita pemilihan wali kota New York yang langsung memicu Born Again.", connects: [{ to: "hawkeye", label: "Maya menembak Kingpin" }, { to: "bornagain", label: "Kingpin jadi wali kota" }] },
-  { id: "yfnspidey", title: "Your Friendly Neighborhood Spider-Man", year: "kanon terpisah", kind: "missed", thread: "semesta", poster: "poster-yfnspidey", hook: "Serial animasi semesta cabang: Peter muda dimentori Norman Osborn, bukan Tony Stark.", characters: [{ id: "peter", note: "Peter Parker versi semesta cabang ini." }], terms: [{ term: "Semesta cabang", plain: "Cerita ini bukan Earth-616; mentor dan kejadian awal Peter berbeda." }], story: ["Peter digigit laba-laba yang jatuh dari portal Doctor Strange dan menjadi Spider-Man. Norman Osborn merekrut dan membimbingnya, sementara sahabatnya Nico dan Harry Osborn terseret dunia pahlawan.", "Peter belajar jadi pahlawan lingkungan sambil menghadapi penjahat jalanan dan rahasia Oscorp."], ending: "Musim kedua dijadwalkan tayang Januari 2027, sesudah Doomsday, sehingga berada di luar cakupan peta ini. Node ini berdiri sebagai cabang animasi terpisah.", connects: [{ to: "whatif", label: "Sama-sama cabang animasi" }] },
-  { id: "bornagain", title: "Daredevil: Born Again S1–S2", year: "~2026–2027", kind: "missed", thread: "avengers", poster: "poster-bornagain", hook: "Kingpin jadi wali kota New York dan memburu para vigilante; Matt kembali jadi Daredevil.", characters: [{ id: "matt", note: "Pengacara buta yang berhenti jadi Daredevil setelah sahabatnya gugur.", isNew: true }, { id: "kingpin", note: "Wali kota yang ingin membersihkan New York dari pahlawan bertopeng." }, { id: "punisher", note: "Frank Castle kembali membantu dengan caranya." }], terms: [{ term: "Anti-vigilante task force", plain: "Pasukan polisi khusus bentukan Kingpin untuk memburu pahlawan bertopeng." }], story: ["Foggy Nelson dibunuh Bullseye dan Matt pensiun sebagai Daredevil. Kingpin terpilih jadi wali kota, membentuk pasukan anti-vigilante, dan memenjarakan Punisher, memaksa Matt kembali memakai topeng.", "Musim kedua melanjutkan perang Matt melawan rezim Kingpin di New York yang makin otoriter, dengan Jessica Jones kembali membantu."], ending: "Jalanan New York berubah jadi medan perang Kingpin melawan para vigilante, latar yang sama untuk Brand New Day dan spesial Punisher.", connects: [{ to: "echo", label: "Kingpin menuju balai kota" }, { to: "brandnewday", label: "Spider-Man dan Punisher di kota yang sama" }, { to: "punisherkill", label: "Frank Castle lepas" }] },
+  { id: "yfnspidey", title: "Your Friendly Neighborhood Spider-Man (S2: 2027)", year: "kanon terpisah", kind: "missed", thread: "semesta", poster: "poster-yfnspidey", hook: "Serial animasi semesta cabang: Peter muda dimentori Norman Osborn, bukan Tony Stark.", characters: [{ id: "peter", note: "Peter Parker versi semesta cabang ini." }], terms: [{ term: "Semesta cabang", plain: "Cerita ini bukan Earth-616; mentor dan kejadian awal Peter berbeda." }], story: ["Peter digigit laba-laba yang jatuh dari portal Doctor Strange dan menjadi Spider-Man. Norman Osborn merekrut dan membimbingnya, sementara sahabatnya Nico dan Harry Osborn terseret dunia pahlawan.", "Peter belajar jadi pahlawan lingkungan sambil menghadapi penjahat jalanan dan rahasia Oscorp."], ending: "Musim kedua dijadwalkan tayang Januari 2027, sesudah Doomsday, sehingga berada di luar cakupan peta ini. Node ini berdiri sebagai cabang animasi terpisah.", connects: [{ to: "whatif", label: "Sama-sama cabang animasi" }] },
+  { id: "bornagain", title: "Daredevil: Born Again S1–S2 (S3: 2027)", year: "~2026–2027", kind: "missed", thread: "avengers", poster: "poster-bornagain", hook: "Kingpin jadi wali kota New York dan memburu para vigilante; Matt kembali jadi Daredevil.", characters: [{ id: "matt", note: "Pengacara buta yang berhenti jadi Daredevil setelah sahabatnya gugur.", isNew: true }, { id: "kingpin", note: "Wali kota yang ingin membersihkan New York dari pahlawan bertopeng." }, { id: "punisher", note: "Frank Castle kembali membantu dengan caranya." }], terms: [{ term: "Anti-vigilante task force", plain: "Pasukan polisi khusus bentukan Kingpin untuk memburu pahlawan bertopeng." }], story: ["Foggy Nelson dibunuh Bullseye dan Matt pensiun sebagai Daredevil. Kingpin terpilih jadi wali kota, membentuk pasukan anti-vigilante, dan memenjarakan Punisher, memaksa Matt kembali memakai topeng.", "Musim kedua melanjutkan perang Matt melawan rezim Kingpin di New York yang makin otoriter, dengan Jessica Jones kembali membantu."], ending: "Jalanan New York berubah jadi medan perang Kingpin melawan para vigilante, latar yang sama untuk Brand New Day dan spesial Punisher.", connects: [{ to: "echo", label: "Kingpin menuju balai kota" }, { to: "brandnewday", label: "Spider-Man dan Punisher di kota yang sama" }, { to: "punisherkill", label: "Frank Castle lepas" }] },
   { id: "ironheart", title: "Ironheart", year: "~2026", kind: "missed", thread: "avengers", poster: "poster-ironheart", hook: "Riri Williams membangun armor sendiri, lalu terseret geng teknologi dan Mephisto.", characters: [{ id: "riri", note: "Jenius muda pembuat armor seperti Iron Man.", isNew: true }], terms: [{ term: "Mephisto", plain: "Iblis Marvel yang menawarkan kesepakatan jiwa; akhirnya muncul resmi di sini." }], story: ["Riri yang dikeluarkan dari MIT karena menjual tugas bergabung dengan geng Parker Robbins, The Hood, yang jubahnya bersumber dari kekuatan gelap. Dia juga membangun AI dari ingatan mendiang sahabatnya, Natalie.", "Parker ternyata terikat kesepakatan dengan Mephisto. Riri mengalahkannya, lalu Mephisto menawarkan menghidupkan Natalie kembali dan Riri menerimanya dengan harga yang belum ditagih."], ending: "Riri punya armor baru sekaligus utang kepada iblis. Mephisto resmi hadir di MCU dan bisa menagih kapan saja.", connects: [{ to: "wakanda", label: "Riri pertama muncul di Wakanda Forever" }, { to: "doomsday", label: "Kesepakatan gelap di latar" }] },
   { id: "eyeswakanda", title: "Eyes of Wakanda", year: "berbagai era", kind: "missed", thread: "bumi", poster: "poster-eyeswakanda", hook: "Animasi antologi tentang mata-mata Wakanda lintas zaman yang mengambil kembali vibranium curian.", characters: [{ id: "tchalla", note: "Wakanda yang selama ribuan tahun bersembunyi dari dunia." }], terms: [{ term: "Hatut Zeraze", plain: "Mata-mata Wakanda yang bertugas menjaga rahasia vibranium dari dunia luar." }], story: ["Empat episode berlatar era berbeda: prajurit Wakanda memburu pencuri vibranium di zaman kuno, mata-mata di Troya, di Tiongkok abad ke-15, dan di Ethiopia 1896 yang keputusannya mengubah sejarah.", "Episode terakhir memperlihatkan masa depan Wakanda yang hancur karena vibranium jatuh ke tangan yang salah, serta misi mereka mencegahnya."], ending: "Wakanda ternyata mengawasi dunia secara diam-diam selama ribuan tahun sebelum membuka diri di Black Panther.", connects: [{ to: "blackpanther", label: "Wakanda membuka diri" }, { to: "wakanda", label: "Wakanda masa kini" }] },
-  { id: "zombies", title: "Marvel Zombies", year: "branch 2023", kind: "missed", thread: "semesta", poster: "poster-zombies", hook: "Lima tahun setelah wabah cabang What If: Kamala, Kate, dan Riri bertahan melawan Wanda zombie.", characters: [{ id: "kamala", note: "Penyintas muda yang memegang harapan terakhir." }, { id: "wanda", note: "Scarlet Witch zombie yang menguasai pasukan mayat hidup." }], terms: [{ term: "Cabang zombie", plain: "Semesta lain tempat virus kuantum tahun 2018 mengubah para pahlawan jadi zombie." }], story: ["Lima tahun setelah virus dari Quantum Realm mengubah Avengers jadi zombie, Kamala, Kate Bishop, dan Riri Williams bertahan hidup sambil mencari cara mengirim sinyal ke luar angkasa minta bantuan Nova Corps.", "Wanda zombie sebagai Queen of the Dead memburu kekuatan Infinity Stones yang dipegang Hulk zombie. Kamala akhirnya menerima tawaran Wanda yang ternyata jebakan kenyataan palsu."], ending: "Kamala terjebak dalam ilusi dunia normal buatan Wanda. Cerita ini berdiri di cabang gelap tersendiri, bukan di Sacred Timeline.", connects: [{ to: "whatif", label: "Asal cabang zombie" }] },
+  { id: "zombies", title: "Marvel Zombies (Spesial: Okt 2027)", year: "branch 2023", kind: "missed", thread: "semesta", poster: "poster-zombies", hook: "Lima tahun setelah wabah cabang What If: Kamala, Kate, dan Riri bertahan melawan Wanda zombie.", characters: [{ id: "kamala", note: "Penyintas muda yang memegang harapan terakhir." }, { id: "wanda", note: "Scarlet Witch zombie yang menguasai pasukan mayat hidup." }], terms: [{ term: "Cabang zombie", plain: "Semesta lain tempat virus kuantum tahun 2018 mengubah para pahlawan jadi zombie." }], story: ["Lima tahun setelah virus dari Quantum Realm mengubah Avengers jadi zombie, Kamala, Kate Bishop, dan Riri Williams bertahan hidup sambil mencari cara mengirim sinyal ke luar angkasa minta bantuan Nova Corps.", "Wanda zombie sebagai Queen of the Dead memburu kekuatan Infinity Stones yang dipegang Hulk zombie. Kamala akhirnya menerima tawaran Wanda yang ternyata jebakan kenyataan palsu."], ending: "Kamala terjebak dalam ilusi dunia normal buatan Wanda. Cerita ini berdiri di cabang gelap tersendiri, bukan di Sacred Timeline.", connects: [{ to: "whatif", label: "Asal cabang zombie" }] },
   { id: "wonderman", title: "Wonder Man", year: "~2027", kind: "missed", thread: "avengers", poster: "poster-wonderman", hook: "Simon Williams, aktor berkekuatan ionik, dan Trevor Slattery memburu peran Wonder Man.", characters: [{ id: "simon", note: "Aktor yang menyembunyikan kekuatan supernya.", isNew: true }], terms: [{ term: "Klausul Doorman", plain: "Aturan Hollywood yang melarang manusia berkekuatan super jadi aktor setelah insiden Doorman." }], story: ["Simon Williams yang berkali-kali gagal audisi bertemu Trevor Slattery, aktor Mandarin palsu dari Iron Man 3, dan keduanya memburu peran utama film remake Wonder Man. Simon menyembunyikan kekuatan ioniknya karena klausul Doorman melarang superhero berakting.", "Persahabatan mereka diuji ketika rahasia Simon dan masa lalu Trevor terbongkar di bawah pengawasan Damage Control."], ending: "Simon menjadi Wonder Man di layar maupun di dunia nyata. Trevor akhirnya mendapatkan peran impiannya.", connects: [{ to: "ironman3", label: "Trevor si Mandarin palsu" }, { to: "shangchi", label: "Mandarin asli Wenwu" }] },
   { id: "punisherkill", title: "The Punisher: One Last Kill", year: "~2027", kind: "missed", thread: "avengers", poster: "poster-punisherkill", hook: "Spesial Frank Castle: satu misi terakhir melawan keluarga kriminal yang memburu kepalanya.", characters: [{ id: "punisher", note: "Frank Castle yang mencoba berhenti membunuh." }], terms: [{ term: "One last kill", plain: "Misi terakhir yang selalu menarik Frank kembali ke perang pribadinya." }], story: ["Frank mencoba hidup tenang setelah Born Again, tapi keluarga kriminal yang pernah dia hancurkan menaruh harga di kepalanya dan memburu orang-orang terdekatnya.", "Frank kembali memakai rompi tengkoraknya dan menuntaskan perang itu dengan caranya yang brutal."], ending: "Frank tetap menjadi Punisher, dan tak lama kemudian dia turun membantu Spider-Man di Brand New Day.", connects: [{ to: "bornagain", label: "Frank lepas dari Kingpin" }, { to: "brandnewday", label: "Punisher dan Spider-Man" }] },
   { id: "raimi", title: "Spider-Man Trilogy (Raimi)", year: "semesta Tobey", kind: "anchor", thread: "semesta", poster: "poster-raimi", hook: "Trilogi Tobey Maguire: semesta Spider-Man pertama yang bersilangan dengan MCU di No Way Home.", characters: [{ id: "peter", note: "Peter Parker versi Tobey Maguire." }], terms: [{ term: "Semesta Raimi", plain: "Dunia Spider-Man Tobey: Green Goblin, Doc Ock, Venom, dan Sandman." }], story: ["Peter digigit laba-laba, kehilangan Paman Ben, melawan Green Goblin ayah sahabatnya, lalu Doc Ock, kemudian Venom dan Sandman sambil hubungannya dengan MJ dan Harry naik turun.", "Harry gugur menebus kesalahannya, sementara Peter dan MJ berdamai. Bertahun-tahun kemudian Peter versi ini ditarik ke MCU di No Way Home sebagai sosok paling matang di antara tiga Spider-Man."], ending: "Cabang Spider-Man Tobey tetap mengalir sebagai semesta terpisah, lalu tersambung lewat jembatan crossover di No Way Home bersama Andrew Garfield.", connects: [{ to: "nowayhome", label: "Tiga Spider-Man bertemu" }] },
-  { id: "xmen97", title: "X-Men '97 S1–S2", year: "kanon terpisah · 1997", kind: "missed", thread: "semesta", poster: "poster-xmen97", hook: "Animasi kelanjutan X-Men 90-an: Xavier dianggap mati, Magneto memimpin, dan Genosha dibantai.", characters: [{ id: "xavier", note: "Dianggap mati, ternyata dibawa bangsa Shi'ar untuk disembuhkan." }, { id: "magneto", note: "Mewarisi sekolah Xavier dan mencoba jalan damai." }], terms: [{ term: "Genosha", plain: "Negara mutan yang dibantai Sentinel raksasa dalam serangan yang mengubah segalanya." }], story: ["X-Men melanjutkan tanpa Xavier di bawah pimpinan Magneto yang berjanji damai. Serangan Sentinel ke Genosha menewaskan ribuan mutan termasuk Gambit, didalangi Bastion yang memburu mutan dengan teknologi masa depan.", "X-Men melawan Bastion lalu terlempar ke berbagai era waktu. Musim kedua melanjutkan perang mereka menghadapi Apocalypse."], ending: "Serial ini berdiri di semesta animasi Fox, terpisah dari MCU sebagai cabang sendiri.", connects: [{ to: "xmen2000", label: "Keluarga X-Men yang sama, versi lain" }] },
+  { id: "xmen97", title: "X-Men '97 S1–S2 (S3: 2027)", year: "kanon terpisah · 1997", kind: "missed", thread: "semesta", poster: "poster-xmen97", hook: "Animasi kelanjutan X-Men 90-an: Xavier dianggap mati, Magneto memimpin, dan Genosha dibantai.", characters: [{ id: "xavier", note: "Dianggap mati, ternyata dibawa bangsa Shi'ar untuk disembuhkan." }, { id: "magneto", note: "Mewarisi sekolah Xavier dan mencoba jalan damai." }], terms: [{ term: "Genosha", plain: "Negara mutan yang dibantai Sentinel raksasa dalam serangan yang mengubah segalanya." }], story: ["X-Men melanjutkan tanpa Xavier di bawah pimpinan Magneto yang berjanji damai. Serangan Sentinel ke Genosha menewaskan ribuan mutan termasuk Gambit, didalangi Bastion yang memburu mutan dengan teknologi masa depan.", "X-Men melawan Bastion lalu terlempar ke berbagai era waktu. Musim kedua melanjutkan perang mereka menghadapi Apocalypse."], ending: "Serial ini berdiri di semesta animasi Fox, terpisah dari MCU sebagai cabang sendiri.", connects: [{ to: "xmen2000", label: "Keluarga X-Men yang sama, versi lain" }] },
 );
 
 Object.assign(CHARACTERS, {
@@ -845,7 +845,7 @@ export interface TourStep {
 export const TOUR: TourStep[] = [
   {
     title: "Gambar besarnya dulu",
-    body: "Peta ini disusun urut kronologis kejadian cerita, bukan urutan rilis. Paling kiri ada Captain America: The First Avenger (1943–45), lalu Captain Marvel (1995), Iron Man (~2010), sampai Brand New Day (~2028) dan Doomsday di ujung kanan. Mengikuti aturan serial Loki, cabang semesta lain mengalir terbuka ke kanan tanpa menyatu kembali, sementara jembatan emas menandai persimpangan dan incursion. Poster bertanda hijau adalah judul penanda utama (anchor) yang membentuk fondasi cerita.",
+    body: "Peta ini disusun urut kronologis kejadian cerita, bukan urutan rilis. Paling kiri ada Captain America: The First Avenger (1943–45), lalu Captain Marvel (1995), Iron Man (~2010), sampai Brand New Day (~2028) dan Doomsday di ujung kanan. Mengikuti aturan serial Loki, cabang semesta lain mengalir terbuka ke kanan tanpa menyatu kembali, sementara jembatan emas menandai persimpangan dan incursion. Poster bertanda hijau adalah judul yang sudah kamu tandai selesai ditonton.",
   },
   {
     title: "Benang 1 · Semesta Rusak",
@@ -927,6 +927,8 @@ export interface QuizQ {
   options: string[];
   answer: number;
   explain: string;
+  thread: ThreadId;
+  nodeId: string;
 }
 
 export const QUIZ: QuizQ[] = [
@@ -940,6 +942,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 1,
     explain: "Sylvie membunuh He Who Remains sehingga timeline bercabang, lalu mantra Strange di No Way Home membuat semesta saling mengenal. Tabrakannya disebut incursion.",
+    thread: "semesta",
+    nodeId: "loki",
   },
   {
     q: "Siapa pemimpin New Avengers secara de facto, dan siapa yang mengumumkan tim itu?",
@@ -951,6 +955,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 2,
     explain: "Valentina memutar jebakannya jadi pengumuman New Avengers. Sam Wilson menggugat nama itu karena dia juga membentuk Avengers.",
+    thread: "avengers",
+    nodeId: "thunderbolts",
   },
   {
     q: "Adamantium di MCU berasal dari mana?",
@@ -962,6 +968,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 1,
     explain: "Para Eternal membekukan Tiamut sebelum menetas menghancurkan Bumi. Tubuhnya mengandung adamantium yang diperebutkan di Brave New World.",
+    thread: "bumi",
+    nodeId: "eternals",
   },
   {
     q: "Apa yang terjadi pada Monica Rambeau di akhir The Marvels?",
@@ -973,6 +981,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 2,
     explain: "Monica menutup retakan dari sisi seberang dan bangun di semesta X-Men. Itu jembatan resmi MCU ke mutan Fox.",
+    thread: "semesta",
+    nodeId: "marvels",
   },
   {
     q: "Kenapa semesta Deadpool mulai membusuk?",
@@ -984,6 +994,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 1,
     explain: "Anchor being adalah penopang semesta. Wolverine asli mati, jadi Wade mencari varian pengganti di Deadpool & Wolverine.",
+    thread: "semesta",
+    nodeId: "dpw",
   },
   {
     q: "Siapa Billy dan Tommy sebenarnya?",
@@ -995,6 +1007,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 2,
     explain: "Saat Hex runtuh, jiwa Billy masuk ke tubuh William Kaplan dan Tommy ke tubuh remaja lain. Mereka reuni dengan Vision di VisionQuest.",
+    thread: "doom",
+    nodeId: "agatha",
   },
   {
     q: "Dua hal apa yang sudah dilakukan Doctor Doom sebelum Doomsday?",
@@ -1006,6 +1020,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 1,
     explain: "Doom duduk di kamar Franklin di post-credits First Steps, dan mengangkat puing Wundagore sambil bilang kekuatan Wanda akan jadi miliknya di VisionQuest.",
+    thread: "doom",
+    nodeId: "visionquest",
   },
   {
     q: "Di Brand New Day, siapa mutan yang muncul dan apa post-credits-nya?",
@@ -1017,6 +1033,8 @@ export const QUIZ: QuizQ[] = [
     ],
     answer: 1,
     explain: "Jean Grey versi semesta utama mencari saudaranya yang mati dieksperimen Damage Control. Post-credits: Spider-Man terdeteksi melewati Bulan, dan Ned mulai mengingat Peter.",
+    thread: "avengers",
+    nodeId: "brandnewday",
   },
 ];
 
@@ -1245,3 +1263,97 @@ export const metaOf = (id: string): NodeMeta => NODE_META[id] ?? DEFAULT_META;
 export const RELEASE_ORDER: string[] = [...NODES]
   .sort((a, b) => metaOf(a.id).releaseOrder - metaOf(b.id).releaseOrder)
   .map((n) => n.id);
+
+export interface ComingSoonItem {
+  id: string;
+  title: string;
+  phase: "phase6" | "phase7";
+  mediaType: MediaType;
+  releaseDate: string;
+  status: string;
+  note: string;
+}
+
+export const COMING_SOON: ComingSoonItem[] = [
+  {
+    id: "yfnspidey-s2",
+    title: "Your Friendly Neighborhood Spider-Man S2",
+    phase: "phase6",
+    mediaType: "series",
+    releaseDate: "13 Jan 2027",
+    status: "Dalam produksi",
+    note: "Lanjutan semesta animasi cabang Peter Parker dengan kehadiran Daredevil, Spider-Gwen, dan Venom.",
+  },
+  {
+    id: "bornagain-s3",
+    title: "Daredevil: Born Again S3",
+    phase: "phase6",
+    mediaType: "series",
+    releaseDate: "Maret 2027",
+    status: "Pasca-produksi",
+    note: "Musim penutup kisah Matt Murdock melawan kekuasaan Wilson Fisk di New York.",
+  },
+  {
+    id: "xmen97-s3",
+    title: "X-Men '97 S3",
+    phase: "phase6",
+    mediaType: "series",
+    releaseDate: "Musim Gugur 2027",
+    status: "Dalam pengembangan",
+    note: "Melanjutkan petualangan mutan era 90-an setelah konflik Apocalypse di musim kedua.",
+  },
+  {
+    id: "zombies-ws",
+    title: "Marvel Zombies: The Winter Soldier",
+    phase: "phase6",
+    mediaType: "special",
+    releaseDate: "Okt 2027",
+    status: "Dalam produksi",
+    note: "Spesial dua episode yang memperluas cabang semesta zombie setelah musim pertama.",
+  },
+  {
+    id: "secretwars",
+    title: "Avengers: Secret Wars",
+    phase: "phase6",
+    mediaType: "movie",
+    releaseDate: "17 Des 2027",
+    status: "Sedang syuting",
+    note: "Penutup resmi Phase 6 dan Multiverse Saga, lanjutan langsung dari Avengers: Doomsday.",
+  },
+  {
+    id: "xmen-mcu",
+    title: "X-Men",
+    phase: "phase7",
+    mediaType: "movie",
+    releaseDate: "5 Mei 2028",
+    status: "Pra-produksi",
+    note: "Pembuka Phase 7 dan era Mutant Saga yang disutradarai Jake Schreier.",
+  },
+  {
+    id: "ghostrider-mcu",
+    title: "Ghost Rider",
+    phase: "phase7",
+    mediaType: "movie",
+    releaseDate: "28 Jul 2028",
+    status: "Terkonfirmasi",
+    note: "Film solo Ghost Rider garapan Shawn Levy dengan Ryan Gosling sebagai pemeran utama.",
+  },
+  {
+    id: "bp3",
+    title: "Black Panther 3",
+    phase: "phase7",
+    mediaType: "movie",
+    releaseDate: "15 Des 2028",
+    status: "Dalam pengembangan",
+    note: "Penutup trilogi Ryan Coogler bersama David Jonsson, Letitia Wright, dan Winston Duke.",
+  },
+  {
+    id: "zodiac-series",
+    title: "Zodiac",
+    phase: "phase7",
+    mediaType: "series",
+    releaseDate: "2028",
+    status: "Terkonfirmasi",
+    note: "Serial thriller spionase live-action Marvel Television yang diumumkan di NYCC 2026.",
+  },
+];
