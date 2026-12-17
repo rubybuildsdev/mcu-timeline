@@ -1,0 +1,8 @@
+{
+  "description": "Ruang web interaktif 3D React dan Three.js yang merangkum film Marvel yang terlewat sampai Avengers: Doomsday, dengan peta semesta, poster, foto karakter, recap terpandu, korelasi, dan kuis.",
+  "entry": "client/dist/index.html",
+  "name": "Ruang 3D Recap Doomsday",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "ruang-3d-recap-doomsday"
+}
