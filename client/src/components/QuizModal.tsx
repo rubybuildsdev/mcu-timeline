@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Brain, Compass, Play, Trophy, X } from "lucide-react";
 import { QUIZ, THREADS, nodeById, type ThreadId } from "../data";
+import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
 
 export function QuizModal({
   best,
@@ -69,14 +70,20 @@ export function QuizModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-md md:items-center md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 md:items-center md:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Kuis cek paham"
       onClick={onClose}
     >
-      <section
-        className="cosmic-glass rise-in scroll-thin flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-w-[32rem] md:rounded-2xl"
+      <LiquidGlass
+        appearance="dark"
+        material="regular"
+        refraction={52}
+        bezel={44}
+        blur={0.6}
+        dispersion={0.42}
+        className="rise-in scroll-thin flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-w-[32rem] md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
@@ -128,7 +135,7 @@ export function QuizModal({
                     </span>
                     <span
                       className={`font-display shrink-0 font-bold tabular-nums ${
-                        s.correct === s.total ? "text-[#8fbc9f]" : "text-[#fbbf24]"
+                        s.correct === s.total ? "text-[var(--ok)]" : "text-[var(--gold)]"
                       }`}
                     >
                       {s.correct}/{s.total}
@@ -141,7 +148,7 @@ export function QuizModal({
                 <button
                   type="button"
                   onClick={() => onOpenThreadRecap(diagnosis.weakest!.thread.id)}
-                  className="font-display mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 px-4 py-2 text-xs font-bold text-[#fde68a] transition hover:bg-[#fbbf24]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+                  className="font-display mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[var(--gold)]/35 bg-[var(--gold)]/10 px-4 py-2 text-xs font-bold text-[var(--gold-soft)] transition hover:bg-[var(--gold)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
                 >
                   <Play size={13} aria-hidden="true" />
                   Ulang Recap: {diagnosis.weakest.thread.name}
@@ -184,8 +191,8 @@ export function QuizModal({
                   let cls =
                     "border-white/15 bg-white/[0.03] text-white/90 hover:border-white/35 hover:bg-white/[0.07]";
                   if (picked !== null) {
-                    if (isAnswer) cls = "border-[#8fbc9f] bg-[#8fbc9f]/20 text-white";
-                    else if (isPicked) cls = "border-[#f87171] bg-[#f87171]/15 text-white/85";
+                    if (isAnswer) cls = "border-[var(--ok)] bg-[var(--ok)]/20 text-white";
+                    else if (isPicked) cls = "border-[var(--danger)] bg-[var(--danger)]/15 text-white/85";
                     else cls = "border-white/[0.07] bg-white/[0.02] text-white/45";
                   }
                   return (
@@ -229,7 +236,7 @@ export function QuizModal({
             </div>
           )}
         </div>
-      </section>
+      </LiquidGlass>
     </div>
   );
 }

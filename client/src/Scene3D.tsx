@@ -532,8 +532,9 @@ export const Scene3D = memo(function Scene3D({
     if (!mount) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMobileGpu = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobileGpu, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileGpu ? 1.35 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 1);
     mount.appendChild(renderer.domElement);

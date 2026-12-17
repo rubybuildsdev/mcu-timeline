@@ -35,6 +35,13 @@
   --border-strong: rgba(255, 255, 255, 0.18);
   --accent: #e8e2d4;
   --on-accent: #0b0d14;
+  --ok: #8fbc9f;
+  --ok-ink: #0b140f;
+  --gold: #fbbf24;
+  --gold-soft: #fde68a;
+  --gold-ink: #141008;
+  --danger: #f87171;
+  --danger-soft: #fecaca;
   --radius: 16px;
   --space-surface: var(--surface);
   --space-surface-alt: var(--surface2);
@@ -51,19 +58,40 @@ html, body {
 .font-display { font-family: var(--font-display); }
 
 .cosmic-glass {
-  background: var(--glass-strong);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(16, 20, 34, 0.56) 28%,
+    rgba(8, 10, 19, 0.72) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.06);
+  box-shadow:
+    0 22px 48px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 1px 0 0 rgba(255, 255, 255, 0.14),
+    inset -1px 0 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 24px rgba(255, 255, 255, 0.04);
 }
 
 .cosmic-pill {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.06) 45%,
+    rgba(10, 13, 24, 0.42) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
+  backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
+    inset 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 14px rgba(255, 255, 255, 0.05);
 }
 
 .scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -74,13 +102,13 @@ html, body {
   from { opacity: 0; transform: translateX(20px); }
   to { opacity: 1; transform: translateX(0); }
 }
-.panel-in { animation: panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.panel-in { animation: panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.rise-in { animation: rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rise-in { animation: rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .panel-in, .rise-in { animation: none; }

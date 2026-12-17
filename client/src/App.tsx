@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { Scene3D } from "./Scene3D";
 import { ComingSoonModal } from "./components/ComingSoonModal";
+import { LiquidGlass, LiquidGlassButton } from "./components/ui/apple-tahoe-liquid-glass-button";
+import { LiquidGlassTabBar } from "./components/ui/liquid-glass-tab-bar";
 import { NodePanel } from "./components/NodePanel";
 import { QuizModal } from "./components/QuizModal";
 import { SearchModal } from "./components/SearchModal";
@@ -176,7 +178,6 @@ export function App() {
   );
 
   const menuRef = useRef<HTMLDivElement>(null);
-  const filterRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const stripNavRef = useRef<HTMLElement>(null);
   const stripDragRef = useRef<{ active: boolean; startX: number; startScroll: number; moved: boolean }>({
@@ -257,7 +258,7 @@ export function App() {
     }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !filterRef.current?.contains(target)) {
+      if (!menuRef.current?.contains(target)) {
         setOpenDropdown(null);
       }
     };
@@ -552,7 +553,7 @@ export function App() {
     openDropdown !== "filter";
   const bottomOffset = stripOpen ? "md:bottom-[10.9rem]" : "md:bottom-12";
   const hasMobileSheet =
-    openDropdown === "filter" || legendOpen || comingSoonOpen || Boolean(selected);
+    openDropdown === "filter" || legendOpen || comingSoonOpen || Boolean(selected && tourStep === null);
 
   const toggleDropdown = (target: "menu" | "filter") => {
     setOpenDropdown((prev) => {
@@ -680,141 +681,172 @@ export function App() {
             setComingSoonOpen(false);
             setSelectedId(null);
           }}
-          className="fixed inset-0 z-30 bg-black/55 backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-30 bg-black/30 md:hidden"
         />
       )}
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-2.5 pt-safe sm:px-5">
-        <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
-          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <div ref={menuRef} className="relative shrink-0">
-              <button
-                type="button"
-                aria-label="Menu"
-                aria-haspopup="menu"
-                aria-expanded={openDropdown === "menu"}
-                onClick={() => toggleDropdown("menu")}
-                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-white/95 transition hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-3 sm:text-xs"
-              >
-                <Menu size={14} className="text-[var(--accent)]" aria-hidden="true" /> Menu
-                <ChevronDown
-                  size={13}
-                  aria-hidden="true"
-                  className={`text-white/60 transition-transform ${openDropdown === "menu" ? "rotate-180" : ""}`}
-                />
-              </button>
+        <div className="mt-2 flex flex-nowrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
+          <div ref={menuRef} className="pointer-events-auto relative order-1 shrink-0">
+              <LiquidGlassTabBar
+                ariaLabel="Menu dan Filter"
+                appearance="dark"
+                size="sm"
+                layout="inline"
+                allowReselect
+                value={openDropdown}
+                onChange={(id) => toggleDropdown(id as "menu" | "filter")}
+                items={[
+                  {
+                    id: "menu",
+                    label: "Menu",
+                    icon: <Menu size={14} className="text-[var(--accent)]" aria-hidden="true" />,
+                    badge: (
+                      <ChevronDown
+                        size={12}
+                        aria-hidden="true"
+                        className={`text-white/60 transition-transform ${openDropdown === "menu" ? "rotate-180" : ""}`}
+                      />
+                    ),
+                  },
+                  {
+                    id: "filter",
+                    label: "Filter",
+                    icon: <SlidersHorizontal size={13} className="text-[var(--accent)]" aria-hidden="true" />,
+                    badge:
+                      activeFilterCount > 0 ? (
+                        <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--ok)] px-1 text-[10px] font-extrabold text-[var(--ok-ink)]">
+                          {activeFilterCount}
+                        </span>
+                      ) : undefined,
+                  },
+                ]}
+              />
               {openDropdown === "menu" && (
-                <div
+                <LiquidGlass
                   role="menu"
+                  appearance="dark"
+                  material="regular"
+                  refraction={46}
+                  bezel={38}
+                  blur={0.6}
+                  dispersion={0.4}
                   aria-label="Menu utama"
-                  className="cosmic-glass rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.25rem)] rounded-2xl p-1.5"
+                  className="rise-in absolute left-0 top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.25rem)] rounded-2xl p-1.5"
                 >
                   <div className="mb-1.5 rounded-xl bg-white/[0.04] px-3 py-2 md:hidden">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-display font-semibold text-white/70">Progress tontonan</span>
-                      <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
+                      <span className="font-display font-bold tabular-nums text-[var(--ok)]">
                         {watchedInScope}/{scopeNodes.length}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full rounded-full bg-[#8fbc9f] transition-all"
+                        className="h-full rounded-full bg-[var(--ok)] transition-all"
                         style={{ width: `${scopeNodes.length ? (watchedInScope / scopeNodes.length) * 100 : 0}%` }}
                       />
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => openRecap()}
-                    className={`${dropdownItemClass} ${prefs.hideSpoiler ? "opacity-65" : ""}`}
-                  >
-                    {prefs.hideSpoiler ? (
-                      <Lock size={14} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
-                    ) : (
-                      <Play size={14} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">
-                      {tourState.step > 0 && !tourState.done ? "Lanjut Recap Terpandu" : "Recap Terpandu"}
-                    </span>
-                    {prefs.hideSpoiler && (
-                      <span className="rounded-full bg-[#fbbf24]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[#fde68a]">
-                        Terkunci
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={openQuiz}
-                    className={`${dropdownItemClass} ${prefs.hideSpoiler ? "opacity-65" : ""}`}
-                  >
-                    {prefs.hideSpoiler ? (
-                      <Lock size={14} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
-                    ) : (
-                      <Brain size={14} className="shrink-0 text-[var(--dim)]" aria-hidden="true" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">Kuis Cek Paham</span>
-                    {prefs.hideSpoiler ? (
-                      <span className="rounded-full bg-[#fbbf24]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[#fde68a]">
-                        Terkunci
-                      </span>
-                    ) : (
-                      quizState.best !== null && (
-                        <span className="rounded-full bg-[#8fbc9f24] px-2 py-0.5 text-[10px] font-bold text-[#8fbc9f]">
-                          {quizState.best}/{quizState.total}
-                        </span>
-                      )
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setOpenDropdown(null);
-                      setSelectedId(null);
-                      setActiveThread(null);
-                      flyTo(null);
+                  <LiquidGlassTabBar
+                    ariaLabel="Navigasi menu utama"
+                    appearance="dark"
+                    orientation="vertical"
+                    layout="inline"
+                    size="sm"
+                    fullWidth
+                    nested
+                    allowReselect
+                    value={
+                      tourStep !== null
+                        ? "recap"
+                        : quizOpen
+                          ? "quiz"
+                          : comingSoonOpen
+                            ? "comingsoon"
+                            : legendOpen
+                              ? "legend"
+                              : "overview"
+                    }
+                    onChange={(id) => {
+                      if (id === "recap") openRecap();
+                      else if (id === "quiz") openQuiz();
+                      else if (id === "overview") {
+                        setOpenDropdown(null);
+                        setSelectedId(null);
+                        setActiveThread(null);
+                        flyTo(null);
+                      } else if (id === "comingsoon") openComingSoon();
+                      else if (id === "legend") {
+                        setOpenDropdown(null);
+                        setLegendOpen((open) => {
+                          const next = !open;
+                          if (next) {
+                            setStripOpen(false);
+                            setSelectedId(null);
+                          }
+                          return next;
+                        });
+                      }
                     }}
-                    className={dropdownItemClass}
-                  >
-                    <Compass size={14} className="shrink-0 text-[var(--dim)]" aria-hidden="true" />
-                    Peta Penuh
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    aria-pressed={comingSoonOpen}
-                    onClick={openComingSoon}
-                    className={dropdownItemClass}
-                  >
-                    <Calendar size={14} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
-                    Jadwal Coming Soon
-                    <span className="ml-auto rounded-full bg-[#fbbf24]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#fde68a]">
-                      2027
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    aria-pressed={legendOpen}
-                    onClick={() => {
-                      setOpenDropdown(null);
-                      setLegendOpen((open) => {
-                        const next = !open;
-                        if (next) {
-                          setStripOpen(false);
-                          setSelectedId(null);
-                        }
-                        return next;
-                      });
-                    }}
-                    className={dropdownItemClass}
-                  >
-                    <Info size={14} className="shrink-0 text-[var(--dim)]" aria-hidden="true" />
-                    Legenda Benang
-                    {legendOpen && <Check size={14} className="ml-auto shrink-0 text-[#8fbc9f]" aria-hidden="true" />}
-                  </button>
+                    items={[
+                      {
+                        id: "recap",
+                        label: tourState.step > 0 && !tourState.done ? "Lanjut Recap Terpandu" : "Recap Terpandu",
+                        icon: prefs.hideSpoiler ? (
+                          <Lock size={14} className="text-[var(--gold)]" aria-hidden="true" />
+                        ) : (
+                          <Play size={14} className="text-[var(--accent)]" aria-hidden="true" />
+                        ),
+                        badge: prefs.hideSpoiler ? (
+                          <span className="rounded-full bg-[var(--gold)]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--gold-soft)]">
+                            Terkunci
+                          </span>
+                        ) : undefined,
+                      },
+                      {
+                        id: "quiz",
+                        label: "Kuis Cek Paham",
+                        icon: prefs.hideSpoiler ? (
+                          <Lock size={14} className="text-[var(--gold)]" aria-hidden="true" />
+                        ) : (
+                          <Brain size={14} className="text-[var(--dim)]" aria-hidden="true" />
+                        ),
+                        badge: prefs.hideSpoiler ? (
+                          <span className="rounded-full bg-[var(--gold)]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--gold-soft)]">
+                            Terkunci
+                          </span>
+                        ) : quizState.best !== null ? (
+                          <span className="rounded-full bg-[var(--ok)]/15 px-2 py-0.5 text-[10px] font-bold text-[var(--ok)]">
+                            {quizState.best}/{quizState.total}
+                          </span>
+                        ) : undefined,
+                      },
+                      {
+                        id: "overview",
+                        label: "Peta Penuh",
+                        icon: <Compass size={14} className="text-[var(--dim)]" aria-hidden="true" />,
+                      },
+                      {
+                        id: "comingsoon",
+                        label: "Jadwal Coming Soon",
+                        icon: <Calendar size={14} className="text-[var(--gold)]" aria-hidden="true" />,
+                        badge: (
+                          <span className="rounded-full bg-[var(--gold)]/15 px-1.5 py-0.5 text-[10px] font-bold text-[var(--gold-soft)]">
+                            2027
+                          </span>
+                        ),
+                      },
+                      {
+                        id: "legend",
+                        label: "Legenda Benang",
+                        icon: <Info size={14} className="text-[var(--dim)]" aria-hidden="true" />,
+                        badge: legendOpen ? (
+                          <Check size={14} className="text-[var(--ok)]" aria-hidden="true" />
+                        ) : undefined,
+                      },
+                    ]}
+                  />
 
                   <div className="mx-2 my-1.5 border-t border-white/[0.08]" aria-hidden="true" />
 
@@ -825,19 +857,19 @@ export function App() {
                       onClick={() => setConfirmReset(true)}
                       className={dropdownItemClass}
                     >
-                      <RotateCcw size={14} className="shrink-0 text-[#fca5a5]" aria-hidden="true" />
+                      <RotateCcw size={14} className="shrink-0 text-[var(--danger)]" aria-hidden="true" />
                       Reset Progress &amp; Filter
                     </button>
                   ) : (
-                    <div className="rounded-xl border border-[#f87171]/35 bg-[#f87171]/10 p-2">
-                      <p className="text-[11px] font-semibold text-[#fecaca]">
+                    <div className="rounded-xl border border-[var(--danger)]/35 bg-[var(--danger)]/10 p-2">
+                      <p className="text-[11px] font-semibold text-[var(--danger-soft)]">
                         Hapus semua centang tontonan?
                       </p>
                       <div className="mt-2 flex gap-1.5">
                         <button
                           type="button"
                           onClick={handleResetAll}
-                          className="font-display flex-1 rounded-lg bg-[#ef4444] px-2.5 py-1 text-[11px] font-bold text-white transition hover:brightness-110"
+                          className="font-display flex-1 rounded-lg bg-[var(--danger)] px-2.5 py-1 text-[11px] font-bold text-[#1a0a0a] transition hover:brightness-110"
                         >
                           Ya, Reset
                         </button>
@@ -858,75 +890,25 @@ export function App() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setOpenDropdown(null)}
-                    className="font-display mt-1 flex w-full items-center gap-2.5 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-3 py-2 text-left text-[12.5px] font-bold text-[#fde68a] transition hover:bg-[#fbbf24]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+                    className="font-display mt-1 flex w-full items-center gap-2.5 rounded-xl border border-[var(--gold)]/25 bg-[var(--gold)]/10 px-3 py-2 text-left text-[12.5px] font-bold text-[var(--gold-soft)] transition hover:bg-[var(--gold)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
                   >
-                    <Coffee size={14} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
+                    <Coffee size={14} className="shrink-0 text-[var(--gold)]" aria-hidden="true" />
                     Tip Jar · Saweria
-                    <span className="ml-auto text-[10px] font-semibold text-[#fde68a]/80">Traktir</span>
+                    <span className="ml-auto text-[10px] font-semibold text-[var(--gold-soft)]/80">Traktir</span>
                   </a>
-                </div>
+                </LiquidGlass>
               )}
-            </div>
-
-            <div
-              role="group"
-              aria-label="Urutan tampilan"
-              className="cosmic-pill flex shrink-0 items-center rounded-full p-0.5 text-[11px]"
-            >
-              <button
-                type="button"
-                aria-pressed={prefs.orderMode === "timeline"}
-                onClick={() => {
-                  setPrefs((prev) => ({ ...prev, orderMode: "timeline" }));
-                  flyTo(selectedId);
-                }}
-                className={`font-display rounded-full px-2 py-1 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-2.5 ${
-                  prefs.orderMode === "timeline"
-                    ? "bg-white/[0.16] text-white"
-                    : "text-white/60 hover:text-white/90"
-                }`}
-              >
-                Timeline
-              </button>
-              <button
-                type="button"
-                aria-pressed={prefs.orderMode === "release"}
-                onClick={() => {
-                  setPrefs((prev) => ({ ...prev, orderMode: "release" }));
-                  flyTo(selectedId);
-                }}
-                className={`font-display rounded-full px-2 py-1 font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-2.5 ${
-                  prefs.orderMode === "release"
-                    ? "bg-white/[0.16] text-white"
-                    : "text-white/60 hover:text-white/90"
-                }`}
-              >
-                Rilis
-              </button>
-            </div>
-
-            <div ref={filterRef} className="relative shrink-0">
-              <button
-                type="button"
-                aria-label="Filter dan tampilan"
-                aria-haspopup="menu"
-                aria-expanded={openDropdown === "filter"}
-                onClick={() => toggleDropdown("filter")}
-                className="cosmic-pill font-display flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11.5px] font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:px-3 sm:text-xs"
-              >
-                <SlidersHorizontal size={13} className="text-[var(--accent)]" aria-hidden="true" />
-                <span>Filter</span>
-                {activeFilterCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#8fbc9f] px-1 text-[10px] font-extrabold text-[#0b1510]">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
               {openDropdown === "filter" && (
-                <div
+                <LiquidGlass
                   role="menu"
+                  appearance="dark"
+                  material="regular"
+                  refraction={52}
+                  bezel={44}
+                  blur={0.6}
+                  dispersion={0.42}
                   aria-label="Filter tontonan dan benang"
-                  className="cosmic-glass rise-in scroll-thin overflow-y-auto max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:mt-0 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-0 md:top-full md:z-40 md:mt-2 md:max-h-[min(25rem,calc(100dvh-7rem))] md:w-[34rem] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-3"
+                  className="rise-in scroll-thin overflow-y-auto max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:mt-0 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-0 md:top-full md:z-40 md:mt-2 md:max-h-[min(26rem,calc(100dvh-7rem))] md:w-[35rem] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-4"
                 >
                   <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
                   <div className="mb-2 flex items-center justify-between md:hidden">
@@ -940,12 +922,12 @@ export function App() {
                       <X size={18} aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="md:grid md:grid-cols-[1.25fr_1fr] md:gap-3">
-                    <div>
+                  <div className="md:grid md:grid-cols-[1.25fr_1fr] md:gap-4">
+                    <div className="px-1">
                       <p className="font-display px-2.5 pb-1.5 pt-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
                         Opsi Tracker
                       </p>
-                      <div className="space-y-0.5">
+                      <div className="space-y-1">
                         <FilterToggleRow
                           icon={<Sparkles size={13} aria-hidden="true" />}
                           label="Showing optional"
@@ -990,110 +972,166 @@ export function App() {
                       </div>
                     </div>
 
-                    <div className="mt-2.5 border-t border-white/[0.08] pt-2.5 md:mt-0 md:border-l md:border-t-0 md:pl-3 md:pt-0">
+                    <div className="mt-3 border-t border-white/[0.08] px-1 pt-3 md:mt-0 md:border-l md:border-t-0 md:pl-4 md:pr-1 md:pt-0">
                       <p className="font-display px-2.5 pb-1.5 pt-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
                         Benang Cerita
                       </p>
-                      <div className="space-y-0.5">
-                        <button
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={activeThread === null}
-                          onClick={() => setActiveThread(null)}
-                          className={dropdownItemClass}
-                        >
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-white/90" />
-                          <span className="min-w-0 flex-1 truncate">Semua benang</span>
-                          {activeThread === null && (
-                            <Check size={14} className="shrink-0 text-[#8fbc9f]" aria-hidden="true" />
-                          )}
-                        </button>
-                        {THREADS.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={activeThread === t.id}
-                            onClick={() => {
-                              setActiveThread(t.id);
-                              setWelcomeGone(true);
-                            }}
-                            className={dropdownItemClass}
-                          >
-                            <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: t.color }} />
-                            <span className="min-w-0 flex-1 truncate">{t.name}</span>
-                            {activeThread === t.id && (
-                              <Check size={14} className="shrink-0 text-[#8fbc9f]" aria-hidden="true" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                      <LiquidGlassTabBar
+                        ariaLabel="Filter benang cerita"
+                        appearance="dark"
+                        orientation="vertical"
+                        layout="inline"
+                        size="sm"
+                        fullWidth
+                        nested
+                        value={activeThread ?? "all"}
+                        onChange={(id) => {
+                          if (id === "all") {
+                            setActiveThread(null);
+                          } else {
+                            setActiveThread(id as ThreadId);
+                            setWelcomeGone(true);
+                          }
+                        }}
+                        items={[
+                          {
+                            id: "all",
+                            label: "Semua benang",
+                            icon: <span className="h-2 w-2 rounded-full bg-white/90" />,
+                            badge:
+                              activeThread === null ? (
+                                <Check size={14} className="text-[var(--ok)]" aria-hidden="true" />
+                              ) : undefined,
+                          },
+                          ...THREADS.map((t) => ({
+                            id: t.id,
+                            label: t.name,
+                            icon: <span className="h-2 w-2 rounded-full" style={{ background: t.color }} />,
+                            badge:
+                              activeThread === t.id ? (
+                                <Check size={14} className="text-[var(--ok)]" aria-hidden="true" />
+                              ) : undefined,
+                          })),
+                        ]}
+                      />
                     </div>
                   </div>
-                </div>
+                </LiquidGlass>
               )}
-            </div>
           </div>
 
-          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <div
-              className="cosmic-pill hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs md:flex"
+          <div className="pointer-events-auto flex shrink-0 justify-center">
+            <LiquidGlassTabBar
+              ariaLabel="Urutan tampilan"
+              appearance="dark"
+              size="sm"
+              layout="inline"
+              value={prefs.orderMode}
+              onChange={(id) => {
+                setPrefs((prev) => ({ ...prev, orderMode: id as OrderMode }));
+                flyTo(selectedId);
+              }}
+              items={[
+                { id: "timeline", label: "Timeline" },
+                { id: "release", label: "Rilis" },
+              ]}
+              className="shrink-0"
+            />
+          </div>
+
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:ml-auto sm:gap-2">
+            <LiquidGlass
+              appearance="dark"
+              material="clear"
+              refraction={32}
+              blur={0.5}
+              dispersion={0.34}
+              className="hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs md:flex"
               title={`Progress tontonan: ${watchedInScope} dari ${scopeNodes.length} judul`}
             >
-              <span className="font-display font-bold tabular-nums text-[#8fbc9f]">
+              <span className="font-display font-bold tabular-nums text-[var(--ok)]">
                 {watchedInScope}/{scopeNodes.length}
               </span>
               <span className="h-1 w-12 overflow-hidden rounded-full bg-white/10">
                 <span
-                  className="block h-full rounded-full bg-[#8fbc9f] transition-all"
+                  className="block h-full rounded-full bg-[var(--ok)] transition-all"
                   style={{ width: `${scopeNodes.length ? (watchedInScope / scopeNodes.length) * 100 : 0}%` }}
                 />
               </span>
-            </div>
+            </LiquidGlass>
 
-            <button
-              type="button"
-              aria-label="Cari film, karakter, atau istilah"
-              title="Cari cepat (/)"
-              onClick={() => {
-                setOpenDropdown(null);
-                setLegendOpen(false);
-                setComingSoonOpen(false);
-                setQuizOpen(false);
-                setSearchOpen(true);
+            <LiquidGlassTabBar
+              ariaLabel="Aksi cepat"
+              appearance="dark"
+              size="sm"
+              layout="inline"
+              allowReselect
+              value={searchOpen ? "search" : null}
+              onChange={(id) => {
+                if (id === "search") {
+                  setOpenDropdown(null);
+                  setLegendOpen(false);
+                  setComingSoonOpen(false);
+                  setQuizOpen(false);
+                  setSearchOpen(true);
+                } else if (id === "share") {
+                  void handleShare();
+                }
               }}
-              className="cosmic-pill flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            >
-              <Search size={14} className="text-[var(--accent)]" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Bagikan website MCU Timeline 3D"
-              title="Bagikan tautan"
-              onClick={handleShare}
-              className="cosmic-pill font-display flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
-            >
-              <Share2 size={13} className="text-[var(--accent)]" aria-hidden="true" />
-              <span className="hidden sm:inline">Share</span>
-            </button>
+              items={[
+                {
+                  id: "search",
+                  label: "",
+                  title: "Cari cepat (/)",
+                  icon: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Search size={13} className="text-[var(--accent)]" aria-hidden="true" />
+                      <span className="hidden sm:inline">Cari</span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "share",
+                  label: "",
+                  title: "Bagikan tautan",
+                  icon: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Share2 size={13} className="text-[var(--accent)]" aria-hidden="true" />
+                      <span className="hidden sm:inline">Share</span>
+                    </span>
+                  ),
+                },
+              ]}
+              className="shrink-0"
+            />
           </div>
         </div>
       </header>
 
       {toast && (
-        <div
+        <LiquidGlass
           role="status"
+          appearance="dark"
+          material="clear"
+          refraction={32}
+          blur={0.5}
+          dispersion={0.32}
           aria-live="polite"
-          className="cosmic-glass rise-in pointer-events-none fixed left-1/2 top-[4.4rem] z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-4 py-1.5 text-center text-xs font-semibold text-white/95"
+          className="rise-in pointer-events-none fixed left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full px-4 py-1.5 text-center text-xs font-semibold text-white/95 top-[4.2rem] sm:top-[4.4rem]"
         >
           {toast}
-        </div>
+        </LiquidGlass>
       )}
 
       {showWelcome && (
-        <section
-          className={`cosmic-glass rise-in scroll-thin z-20 overflow-y-auto p-4 sm:p-5 max-md:fixed max-md:inset-x-3 max-md:bottom-14 max-md:max-h-[65dvh] max-md:rounded-2xl md:absolute md:left-5 md:top-[4.5rem] md:w-[23.5rem] md:rounded-2xl ${
+        <LiquidGlass
+          appearance="dark"
+          material="regular"
+          refraction={48}
+          bezel={40}
+          blur={0.6}
+          dispersion={0.4}
+          className={`rise-in scroll-thin z-20 overflow-y-auto p-4 sm:p-5 max-md:fixed max-md:inset-x-3 max-md:bottom-14 max-md:max-h-[65dvh] max-md:rounded-2xl md:absolute md:left-5 md:top-[4.5rem] md:w-[23.5rem] md:rounded-2xl ${
             stripOpen ? "md:max-h-[calc(100dvh-14.5rem)]" : "md:max-h-[calc(100dvh-8.5rem)]"
           }`}
         >
@@ -1133,13 +1171,19 @@ export function App() {
           <p className="mt-3 text-[11px] text-[var(--dim)]">
             Progress tersimpan otomatis di browser kamu tanpa perlu login.
           </p>
-        </section>
+        </LiquidGlass>
       )}
 
       {showThreadCard && activeThreadObj && activeThreadStats && (
-        <section
+        <LiquidGlass
+          appearance="dark"
+          material="regular"
+          refraction={46}
+          bezel={38}
+          blur={0.6}
+          dispersion={0.4}
           aria-label={`Ringkasan ${activeThreadObj.name}`}
-          className="cosmic-glass rise-in z-20 max-md:fixed max-md:inset-x-3 max-md:top-[4.2rem] max-md:rounded-2xl md:absolute md:left-5 md:top-[4.5rem] md:w-[23.5rem] md:rounded-2xl"
+          className="rise-in z-20 max-md:fixed max-md:inset-x-3 max-md:top-[4.2rem] max-md:rounded-2xl md:absolute md:left-5 md:top-[4.5rem] md:w-[23.5rem] md:rounded-2xl"
         >
           <div className="flex items-center gap-2 p-3 sm:p-3.5">
             <span
@@ -1211,13 +1255,19 @@ export function App() {
               </div>
             </div>
           )}
-        </section>
+        </LiquidGlass>
       )}
 
       {tourStep !== null && (
-        <section
+        <LiquidGlass
+          appearance="dark"
+          material="regular"
+          refraction={48}
+          bezel={40}
+          blur={0.6}
+          dispersion={0.4}
           aria-label="Recap terpandu"
-          className={`cosmic-glass rise-in z-30 transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute ${bottomOffset} md:left-5 md:w-[28rem] md:rounded-2xl md:p-5`}
+          className={`rise-in scroll-thin transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[54dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:z-30 ${bottomOffset} md:left-5 md:w-[28rem] md:rounded-2xl md:p-5`}
         >
           <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between gap-2">
@@ -1234,37 +1284,33 @@ export function App() {
             </button>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Loncat ke bab recap"
-            className="mt-2 grid grid-cols-5 gap-1 rounded-xl bg-white/[0.04] p-1"
-          >
-            {TOUR_CHAPTERS.map((ch) => {
-              const active = tourStep >= ch.start && tourStep <= ch.end;
-              return (
-                <button
-                  key={ch.label}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  title={ch.title}
-                  onClick={() => goTourStep(ch.step)}
-                  className={`font-display rounded-lg py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                    active
-                      ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                      : "text-white/65 hover:bg-white/[0.08] hover:text-white"
-                  }`}
-                >
-                  {ch.label}
-                </button>
-              );
-            })}
+          <div className="mt-2.5">
+            <LiquidGlassTabBar
+              ariaLabel="Loncat ke bab recap"
+              appearance="dark"
+              size="xs"
+              layout="inline"
+              fullWidth
+              nested
+              value={
+                TOUR_CHAPTERS.find((ch) => tourStep >= ch.start && tourStep <= ch.end)?.label ?? "Intro"
+              }
+              onChange={(label) => {
+                const found = TOUR_CHAPTERS.find((ch) => ch.label === label);
+                if (found) goTourStep(found.step);
+              }}
+              items={TOUR_CHAPTERS.map((ch) => ({
+                id: ch.label,
+                label: ch.label,
+                title: ch.title,
+              }))}
+            />
           </div>
 
-          <h2 className="font-display mt-2.5 text-lg font-extrabold leading-tight">
+          <h2 className="font-display mt-2 text-base font-extrabold leading-tight sm:mt-2.5 sm:text-lg">
             {TOUR[tourStep]!.title}
           </h2>
-          <p className="scroll-thin mt-2 max-h-36 overflow-y-auto pr-1 text-[13px] leading-relaxed text-white/80">
+          <p className="scroll-thin mt-1.5 max-h-24 overflow-y-auto pr-1 text-[12.5px] leading-relaxed text-white/80 sm:mt-2 sm:max-h-36 sm:text-[13px]">
             {TOUR[tourStep]!.body}
           </p>
           <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
@@ -1273,15 +1319,28 @@ export function App() {
               style={{ width: `${((tourStep + 1) / TOUR.length) * 100}%` }}
             />
           </div>
-          <div className="mt-3.5 flex items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-3.5">
             <button
               type="button"
               disabled={tourStep === 0}
               onClick={() => goTourStep(tourStep - 1)}
               className="font-display flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold transition enabled:hover:border-white/35 enabled:hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-35"
             >
-              <ChevronLeft size={14} aria-hidden="true" /> Sebelumnya
+              <ChevronLeft size={14} aria-hidden="true" /> <span className="hidden sm:inline">Sebelumnya</span><span className="sm:hidden">Kembali</span>
             </button>
+            {TOUR[tourStep]!.focus && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = TOUR[tourStep]!.focus;
+                  setTourStep(null);
+                  if (id) selectNode(id);
+                }}
+                className="font-display flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/85 transition hover:border-white/35 hover:bg-white/[0.08] md:hidden"
+              >
+                <Info size={13} aria-hidden="true" /> Detail
+              </button>
+            )}
             {tourStep < TOUR.length - 1 ? (
               <button
                 type="button"
@@ -1312,13 +1371,19 @@ export function App() {
               </>
             )}
           </div>
-        </section>
+        </LiquidGlass>
       )}
 
       {legendOpen && (
-        <section
+        <LiquidGlass
+          appearance="dark"
+          material="regular"
+          refraction={48}
+          bezel={40}
+          blur={0.6}
+          dispersion={0.4}
           aria-label="Legenda logika benang timeline"
-          className={`cosmic-glass rise-in scroll-thin overflow-y-auto transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-5 md:z-30 md:max-h-[calc(100dvh-10rem)] md:w-[25rem] md:rounded-2xl md:p-5 ${
+          className={`rise-in scroll-thin overflow-y-auto transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-5 md:z-30 md:max-h-[calc(100dvh-10rem)] md:w-[25rem] md:rounded-2xl md:p-5 ${
             tourStep !== null ? "md:top-[4.5rem]" : bottomOffset
           }`}
         >
@@ -1381,14 +1446,20 @@ export function App() {
               </span>
             </li>
           </ul>
-        </section>
+        </LiquidGlass>
       )}
 
       {selected && (
-        <aside
+        <LiquidGlass
           ref={panelRef}
+          appearance="dark"
+          material="regular"
+          refraction={52}
+          bezel={44}
+          blur={0.6}
+          dispersion={0.42}
           aria-label={`Detail ${selected.title}`}
-          className={`cosmic-glass panel-in scroll-thin flex flex-col overflow-hidden transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[74dvh] max-md:rounded-b-none max-md:rounded-t-3xl md:absolute md:inset-x-auto md:right-5 md:top-[4.5rem] ${bottomOffset} md:z-30 md:w-[26.5rem] md:rounded-2xl`}
+          className={`panel-in scroll-thin flex flex-col overflow-hidden transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[74dvh] max-md:rounded-b-none max-md:rounded-t-3xl md:absolute md:inset-x-auto md:right-5 md:top-[4.5rem] ${bottomOffset} md:z-30 md:w-[26.5rem] md:rounded-2xl ${tourStep !== null ? "max-md:hidden" : ""}`}
         >
           <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
             <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
@@ -1407,7 +1478,7 @@ export function App() {
             onJump={(id) => selectNode(id)}
             onOpenComingSoon={openComingSoon}
           />
-        </aside>
+        </LiquidGlass>
       )}
 
       <div
@@ -1420,8 +1491,15 @@ export function App() {
             <span className="sm:hidden">Fanmade · Non-Marvel Studios</span>
             <span className="hidden sm:inline">Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios</span>
           </p>
-          <button
+          <LiquidGlassButton
             type="button"
+            appearance="dark"
+            material="clear"
+            refraction={32}
+            blur={0.5}
+            dispersion={0.34}
+            size="sm"
+            interactive
             onClick={() =>
               setStripOpen((open) => {
                 const next = !open;
@@ -1439,16 +1517,16 @@ export function App() {
             aria-expanded={stripOpen}
             aria-controls="strip-poster"
             aria-label={stripOpen ? "Sembunyikan strip poster" : "Tampilkan strip poster"}
-            className="cosmic-pill font-display flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/85 transition hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="font-display shrink-0 gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white/90 focus-visible:ring-[var(--accent)]"
           >
             {stripOpen ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronUp size={13} aria-hidden="true" />}
             <span className="md:hidden">
-              Poster · <span className="text-[#8fbc9f]">{watchedInScope}</span>/{scopeNodes.length}
+              Poster · <span className="text-[var(--ok)]">{watchedInScope}</span>/{scopeNodes.length}
             </span>
             <span className="hidden md:inline">
               {stripOpen ? `Poster (${visibleNodes.length})` : `Tampilkan (${visibleNodes.length})`}
             </span>
-          </button>
+          </LiquidGlassButton>
         </div>
         <div className="relative border-t border-white/[0.08] bg-[#04060ee0] backdrop-blur-xl">
           {stripOpen && visibleNodes.length > 0 && (
@@ -1510,7 +1588,7 @@ export function App() {
                 const meta = metaOf(node.id);
                 const canon = canonOf(node.id);
                 const color =
-                  node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : threadById(node.thread).color;
+                  node.kind === "doomsday" ? "var(--gold)" : isWatched ? "var(--ok)" : threadById(node.thread).color;
                 return (
                   <div
                     key={node.id}
@@ -1555,7 +1633,7 @@ export function App() {
                           {prefs.orderMode === "release" ? meta.releaseYear : node.kind === "doomsday" ? "akhir" : node.year}
                         </span>
                         {meta.imdb !== null && (
-                          <span className="ml-auto shrink-0 font-semibold text-[#fbbf24]">
+                          <span className="ml-auto shrink-0 font-semibold text-[var(--gold)]">
                             {meta.imdb.toFixed(1)}
                           </span>
                         )}
@@ -1577,7 +1655,7 @@ export function App() {
                       <span
                         className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
                           isWatched
-                            ? "border-[#8fbc9f] bg-[#8fbc9f] text-[#0c1710]"
+                            ? "border-[var(--ok)] bg-[var(--ok)] text-[var(--ok-ink)]"
                             : "border-white/50 bg-black/70 text-transparent hover:border-white hover:text-white/80"
                         }`}
                       >
@@ -1650,29 +1728,39 @@ function FilterToggleRow({
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <div
       role="menuitemcheckbox"
       aria-checked={checked}
-      onClick={onToggle}
-      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-white/[0.06]"
     >
-      <span className={`shrink-0 ${checked ? "text-[#8fbc9f]" : "text-[var(--dim)]"}`}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="font-display block text-[12px] font-bold text-white/95">{label}</span>
-        <span className="block truncate text-[10.5px] text-[var(--dim)]">{desc}</span>
-      </span>
-      <span
-        className={`relative h-4 w-7 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[#8fbc9f]" : "bg-white/15"
-        }`}
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
       >
-        <span
-          className={`absolute top-0.5 h-3 w-3 rounded-full bg-[#090d16] transition-transform ${
-            checked ? "translate-x-3.5" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
+        <span className={`shrink-0 ${checked ? "text-[var(--ok)]" : "text-[var(--dim)]"}`}>{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="font-display block text-[12px] font-bold text-white/95">{label}</span>
+          <span className="block truncate text-[10.5px] text-[var(--dim)]">{desc}</span>
+        </span>
+      </button>
+      <LiquidGlassTabBar
+        ariaLabel={label}
+        appearance="dark"
+        size="xs"
+        layout="inline"
+        nested
+        activeColor={checked ? "#8fbc9f" : "#ffffff"}
+        value={checked ? "on" : "off"}
+        onChange={(id) => {
+          if ((id === "on") !== checked) onToggle();
+        }}
+        items={[
+          { id: "off", label: "Off" },
+          { id: "on", label: "On" },
+        ]}
+        className="shrink-0"
+      />
+    </div>
   );
 }

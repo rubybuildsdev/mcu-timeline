@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { CHARACTERS, canonOf, metaOf, nodeById, threadById } from "../data";
 import { IMG } from "../assets/index";
+import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
+import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
 
 const CONCURRENT_IDS = new Set([
   "ironman2", "hulk2008", "thor1", "civilwar", "blackwidow", "antwasp", "infinitywar",
@@ -91,7 +93,7 @@ export function NodePanel({
   const [confirmSpoiler, setConfirmSpoiler] = useState(false);
 
   const isBlurred = hideSpoiler && !spoilerRevealed;
-  const accent = node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : thread.color;
+  const accent = node.kind === "doomsday" ? "var(--gold)" : isWatched ? "var(--ok)" : thread.color;
   const charAndTermsCount = node.characters.length + node.terms.length;
   const mediaLabel = meta.mediaType === "movie" ? "Film" : meta.mediaType === "special" ? "Spesial" : "Serial";
 
@@ -164,8 +166,8 @@ export function NodePanel({
                 {mediaLabel} {meta.releaseYear}
               </span>
               <span className="text-white/35">·</span>
-              <span className="inline-flex items-center gap-0.5 text-[#fbbf24]">
-                <Star size={11} className="fill-[#fbbf24] text-[#fbbf24]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-0.5 text-[var(--gold)]">
+                <Star size={11} className="fill-[var(--gold)] text-[var(--gold)]" aria-hidden="true" />
                 {meta.imdb !== null ? meta.imdb.toFixed(1) : "TBA"}
               </span>
             </div>
@@ -176,7 +178,7 @@ export function NodePanel({
                 onClick={onToggleWatched}
                 className={`font-display inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                   isWatched
-                    ? "border-[#8fbc9f] bg-[#8fbc9f]/20 text-[#a7f3d0] hover:bg-[#8fbc9f]/30"
+                    ? "border-[var(--ok)] bg-[var(--ok)]/20 text-[var(--ok)] hover:bg-[var(--ok)]/30"
                     : "border-white/20 bg-white/[0.05] text-white/90 hover:border-white/40 hover:bg-white/[0.1]"
                 }`}
               >
@@ -184,7 +186,7 @@ export function NodePanel({
                 {isWatched ? "Sudah ditonton" : "Tandai sudah ditonton"}
               </button>
               {meta.fastTrack && (
-                <span className="rounded-full bg-[#fbbf24]/15 px-2 py-0.5 text-[9.5px] font-bold text-[#fde68a] sm:text-[10px]">
+                <span className="rounded-full bg-[var(--gold)]/15 px-2 py-0.5 text-[9.5px] font-bold text-[var(--gold-soft)] sm:text-[10px]">
                   Fast Track
                 </span>
               )}
@@ -214,34 +216,22 @@ export function NodePanel({
           )}
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Bagian detail poster"
-          className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-white/[0.05] p-1 sm:mt-3"
-        >
-          {(
-            [
+        <div className="mt-2 sm:mt-3">
+          <LiquidGlassTabBar
+            ariaLabel="Bagian detail poster"
+            appearance="dark"
+            size="xs"
+            layout="inline"
+            fullWidth
+            nested
+            value={tab}
+            onChange={(id) => setTab(id as PanelTab)}
+            items={[
               { id: "cerita", label: "Cerita & Ending" },
               { id: "karakter", label: `Karakter (${charAndTermsCount})` },
               { id: "koneksi", label: `Koneksi (${node.connects.length})` },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`font-display min-h-8 rounded-lg px-2 py-1.5 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                  active ? "bg-white/[0.14] text-white shadow-sm" : "text-white/60 hover:text-white/90"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+            ]}
+          />
         </div>
       </div>
 
@@ -341,7 +331,7 @@ export function NodePanel({
                         <p className="font-display text-[13px] font-bold leading-tight text-white">
                           {ch.name}
                           {nc.isNew && (
-                            <span className="ml-1.5 rounded-full bg-[#c8ab7226] px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--accent)]">
+                            <span className="ml-1.5 rounded-full bg-[var(--gold)]/15 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--gold-soft)]">
                               baru
                             </span>
                           )}
@@ -410,7 +400,7 @@ export function NodePanel({
                 aria-label="Logika benang di peta"
                 className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3"
               >
-                <h3 className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#ddd6fe]">
+                <h3 className="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--accent)]">
                   Posisi benang di peta 3D
                 </h3>
                 <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{LOGIC_NOTE[node.id]}</p>
@@ -421,18 +411,18 @@ export function NodePanel({
               <button
                 type="button"
                 onClick={onOpenComingSoon}
-                className="flex w-full items-center gap-3 rounded-xl border border-[#fbbf24]/35 bg-[#fbbf24]/10 p-3 text-left transition hover:bg-[#fbbf24]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+                className="flex w-full items-center gap-3 rounded-xl border border-[var(--gold)]/35 bg-[var(--gold)]/10 p-3 text-left transition hover:bg-[var(--gold)]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
               >
-                <Calendar size={18} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
+                <Calendar size={18} className="shrink-0 text-[var(--gold)]" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="font-display block text-[13px] font-bold text-[#fde68a]">
+                  <span className="font-display block text-[13px] font-bold text-[var(--gold-soft)]">
                     Lanjut ke Avengers: Secret Wars (2027)
                   </span>
                   <span className="block text-[11px] text-white/75">
                     Lihat jadwal resmi 2027 &amp; Phase 7 (2028)
                   </span>
                 </span>
-                <ChevronRight size={15} className="shrink-0 text-[#fbbf24]" aria-hidden="true" />
+                <ChevronRight size={15} className="shrink-0 text-[var(--gold)]" aria-hidden="true" />
               </button>
             )}
 
@@ -480,14 +470,20 @@ export function NodePanel({
           role="alertdialog"
           aria-modal="true"
           aria-label={`Peringatan spoiler ${node.title}`}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/25 p-4"
           onClick={() => setConfirmSpoiler(false)}
         >
-          <div
-            className="cosmic-glass rise-in w-full max-w-sm rounded-2xl border border-[#fbbf24]/35 p-5 text-center"
+          <LiquidGlass
+            appearance="dark"
+            material="regular"
+            refraction={48}
+            bezel={40}
+            blur={0.6}
+            dispersion={0.4}
+            className="rise-in w-full max-w-sm rounded-2xl p-5 text-center"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#fbbf24]/15 text-[#fbbf24]">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--gold)]/15 text-[var(--gold)]">
               <AlertTriangle size={22} aria-hidden="true" />
             </div>
             <h3 className="font-display mt-3 text-base font-extrabold text-white">
@@ -511,12 +507,12 @@ export function NodePanel({
                   setSpoilerRevealed(true);
                   setConfirmSpoiler(false);
                 }}
-                className="font-display min-h-10 flex-1 rounded-full bg-[#fbbf24] px-4 py-2 text-xs font-bold text-[#141008] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="font-display min-h-10 flex-1 rounded-full bg-[var(--gold)] px-4 py-2 text-xs font-bold text-[var(--gold-ink)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 Ya, buka spoiler
               </button>
             </div>
-          </div>
+          </LiquidGlass>
         </div>
       )}
     </div>

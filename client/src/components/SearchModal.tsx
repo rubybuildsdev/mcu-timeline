@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronRight, Compass, Search, X, Zap } from "lucide-react";
 import { CHARACTERS, NODES, metaOf, threadById } from "../data";
 import { IMG } from "../assets/index";
+import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
 
 interface SearchHit {
   nodeId: string;
@@ -101,11 +102,17 @@ export function SearchModal({
       role="dialog"
       aria-modal="true"
       aria-label="Cari judul, karakter, atau istilah MCU"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-sm md:items-start md:p-4 md:pt-20"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 md:items-start md:p-4 md:pt-20"
       onClick={onClose}
     >
-      <div
-        className="cosmic-glass rise-in flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-h-[75dvh] md:max-w-lg md:rounded-2xl"
+      <LiquidGlass
+        appearance="dark"
+        material="regular"
+        refraction={52}
+        bezel={44}
+        blur={0.6}
+        dispersion={0.42}
+        className="rise-in flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-h-[75dvh] md:max-w-lg md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
@@ -133,12 +140,12 @@ export function SearchModal({
 
         <div className="scroll-thin min-h-0 flex-1 space-y-3 overflow-y-auto p-4 pb-safe">
           {!query.trim() && (
-            <div className="rounded-2xl border border-[#fbbf24]/30 bg-[#fbbf24]/10 p-3.5">
+            <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold)]/10 p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-display flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#fde68a]">
+                <p className="font-display flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--gold-soft)]">
                   <Zap size={12} aria-hidden="true" /> Lanjut Nonton Apa? (Fast Track)
                 </p>
-                <span className="font-display text-[11px] font-bold tabular-nums text-[#8fbc9f]">
+                <span className="font-display text-[11px] font-bold tabular-nums text-[var(--ok)]">
                   {fastTrackDoneCount}/{fastTrackOrdered.length}
                 </span>
               </div>
@@ -206,7 +213,7 @@ export function SearchModal({
                               {hit.title}
                             </span>
                             {isWatched && (
-                              <span className="rounded-full bg-[#8fbc9f]/20 px-1.5 py-0.5 text-[9.5px] font-bold text-[#a7f3d0]">
+                              <span className="rounded-full bg-[var(--ok)]/20 px-1.5 py-0.5 text-[9.5px] font-bold text-[var(--ok)]">
                                 Selesai
                               </span>
                             )}
@@ -247,7 +254,7 @@ export function SearchModal({
             </div>
           )}
         </div>
-      </div>
+      </LiquidGlass>
     </div>
   );
 }
