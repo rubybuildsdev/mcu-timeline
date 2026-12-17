@@ -171,10 +171,22 @@ export function App() {
   const [stripOpen, setStripOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 768 : true,
   );
+  const [stripMounted, setStripMounted] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
+  );
 
   const menuRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const stripNavRef = useRef<HTMLElement>(null);
+  const stripDragRef = useRef<{ active: boolean; startX: number; startScroll: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    startScroll: 0,
+    moved: false,
+  });
+  const stripSuppressClickRef = useRef(false);
+  const [stripDragging, setStripDragging] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -254,6 +266,65 @@ export function App() {
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [openDropdown]);
+
+  useEffect(() => {
+    const nav = stripNavRef.current;
+    if (!nav) return;
+    const onWheel = (event: WheelEvent) => {
+      if (nav.scrollWidth <= nav.clientWidth) return;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        nav.scrollLeft += event.deltaY;
+      }
+    };
+    nav.addEventListener("wheel", onWheel, { passive: false });
+    return () => nav.removeEventListener("wheel", onWheel);
+  }, [stripMounted]);
+
+  useEffect(() => {
+    const onPointerMove = (event: PointerEvent) => {
+      const drag = stripDragRef.current;
+      const nav = stripNavRef.current;
+      if (!drag.active || !nav) return;
+      const dx = event.clientX - drag.startX;
+      if (!drag.moved && Math.abs(dx) > 6) {
+        drag.moved = true;
+        setStripDragging(true);
+      }
+      if (drag.moved) {
+        nav.scrollLeft = drag.startScroll - dx;
+      }
+    };
+    const onPointerUp = () => {
+      const drag = stripDragRef.current;
+      if (!drag.active) return;
+      drag.active = false;
+      if (drag.moved) {
+        stripSuppressClickRef.current = true;
+        window.setTimeout(() => {
+          stripSuppressClickRef.current = false;
+        }, 0);
+      }
+      drag.moved = false;
+      setStripDragging(false);
+    };
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId || !stripOpen || !stripMounted) return;
+    const nav = stripNavRef.current;
+    if (!nav) return;
+    const el = nav.querySelector<HTMLElement>(`[data-strip-id="${selectedId}"]`);
+    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [selectedId, stripOpen, stripMounted]);
 
   const orderedNodes = useMemo(() => {
     if (prefs.orderMode === "timeline") return NODES;
@@ -479,7 +550,7 @@ export function App() {
     !searchOpen &&
     !quizOpen &&
     openDropdown !== "filter";
-  const bottomOffset = stripOpen ? "md:bottom-[9.6rem]" : "md:bottom-12";
+  const bottomOffset = stripOpen ? "md:bottom-[10.9rem]" : "md:bottom-12";
   const hasMobileSheet =
     openDropdown === "filter" || legendOpen || comingSoonOpen || Boolean(selected);
 
@@ -494,14 +565,28 @@ export function App() {
     });
   };
 
-  const openComingSoon = () => {
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
+
+  const openComingSoon = useCallback(() => {
     setOpenDropdown(null);
     setLegendOpen(false);
     setSearchOpen(false);
     setSelectedId(null);
     setStripOpen(false);
     setComingSoonOpen(true);
-  };
+  }, []);
+
+  const handleSceneToggleWatched = useCallback(
+    (id: string) => {
+      const wasWatched = watched.has(id);
+      toggleWatched(id);
+      const n = nodeById(id);
+      if (n) {
+        showToast(wasWatched ? `Batal tandai ${n.title}` : `Ditandai sudah ditonton: ${n.title}`);
+      }
+    },
+    [watched, toggleWatched, showToast],
+  );
 
   const goTourStep = (step: number) => {
     const clamped = Math.max(0, Math.min(step, TOUR.length - 1));
@@ -563,16 +648,10 @@ export function App() {
         orderMode={prefs.orderMode}
         activeThread={activeThread}
         focus={focus}
-        onReady={() => setSceneReady(true)}
-        onSelect={(id) => selectNode(id)}
+        onReady={handleSceneReady}
+        onSelect={selectNode}
         onOpenComingSoon={openComingSoon}
-        onToggleWatched={(id) => {
-          toggleWatched(id);
-          const n = nodeById(id);
-          if (n) {
-            showToast(watched.has(id) ? `Batal tandai ${n.title}` : `Ditandai sudah ditonton: ${n.title}`);
-          }
-        }}
+        onToggleWatched={handleSceneToggleWatched}
       />
 
       {loaderMounted && (
@@ -1346,10 +1425,13 @@ export function App() {
             onClick={() =>
               setStripOpen((open) => {
                 const next = !open;
-                if (next && window.innerWidth < 768) {
-                  setOpenDropdown(null);
-                  setLegendOpen(false);
-                  setSelectedId(null);
+                if (next) {
+                  setStripMounted(true);
+                  if (window.innerWidth < 768) {
+                    setOpenDropdown(null);
+                    setLegendOpen(false);
+                    setSelectedId(null);
+                  }
                 }
                 return next;
               })
@@ -1368,95 +1450,146 @@ export function App() {
             </span>
           </button>
         </div>
-        <nav
-          id="strip-poster"
-          aria-label="Urutan judul"
-          aria-hidden={!stripOpen}
-          className="scroll-thin flex gap-1.5 overflow-x-auto border-t border-white/[0.08] bg-[#04060ed9] px-3 pb-safe pt-2 backdrop-blur-xl"
-        >
-          {visibleNodes.length === 0 ? (
-            <div className="flex h-[5.75rem] w-full items-center justify-center text-xs text-[var(--dim)]">
-              Semua judul di filter ini sudah selesai atau tersembunyi.
-            </div>
-          ) : (
-            visibleNodes.map((node, i) => {
-              const isSel = node.id === selectedId;
-              const isWatched = watched.has(node.id);
-              const meta = metaOf(node.id);
-              const canon = canonOf(node.id);
-              const color =
-                node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : threadById(node.thread).color;
-              return (
-                <div
-                  key={node.id}
-                  className={`group relative w-[4rem] shrink-0 pb-1 text-left transition ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => selectNode(node.id)}
-                    tabIndex={stripOpen ? 0 : -1}
-                    aria-label={`${i + 1}. ${node.title}${isWatched ? " (sudah ditonton)" : ""}`}
-                    className="block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <span
-                      className="relative block overflow-hidden rounded-lg border-[1.5px]"
-                      style={{
-                        borderColor: isSel
-                          ? color
-                          : isWatched
-                            ? "rgba(143, 188, 159, 0.75)"
-                            : "rgba(255, 255, 255, 0.14)",
-                      }}
-                    >
-                      <img
-                        src={IMG[node.poster]}
-                        alt={`Poster ${node.title}`}
-                        className={`h-[4.65rem] w-full object-cover transition ${isWatched ? "brightness-90" : ""}`}
-                        loading="lazy"
-                      />
-                    </span>
-                    <span className="mt-1 block truncate text-[10px] font-semibold leading-tight text-white/90">
-                      {node.title}
-                    </span>
-                    <span className="flex items-center gap-1 truncate text-[9.5px] leading-tight text-white/65">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: canon.color }} />
-                      <span className="truncate">
-                        {prefs.orderMode === "release" ? meta.releaseYear : node.kind === "doomsday" ? "akhir" : node.year}
-                      </span>
-                      {meta.imdb !== null && (
-                        <span className="ml-auto shrink-0 font-semibold text-[#fbbf24]">
-                          {meta.imdb.toFixed(1)}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    tabIndex={stripOpen ? 0 : -1}
-                    aria-label={isWatched ? `Hapus tanda ditonton ${node.title}` : `Tandai sudah ditonton ${node.title}`}
-                    aria-pressed={isWatched}
-                    title={isWatched ? "Sudah ditonton (klik untuk batal)" : "Tandai sudah ditonton"}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleWatched(node.id);
-                    }}
-                    className="absolute -right-1 -top-1 flex h-8 w-8 items-start justify-end p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <span
-                      className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
-                        isWatched
-                          ? "border-[#8fbc9f] bg-[#8fbc9f] text-[#0c1710]"
-                          : "border-white/50 bg-black/70 text-transparent hover:border-white hover:text-white/80"
-                      }`}
-                    >
-                      <Check size={9} strokeWidth={3.5} aria-hidden="true" />
-                    </span>
-                  </button>
-                </div>
-              );
-            })
+        <div className="relative border-t border-white/[0.08] bg-[#04060ee0] backdrop-blur-xl">
+          {stripOpen && visibleNodes.length > 0 && (
+            <>
+              <button
+                type="button"
+                aria-label="Geser poster ke kiri"
+                onClick={() => {
+                  const nav = stripNavRef.current;
+                  if (nav) nav.scrollBy({ left: -Math.max(260, nav.clientWidth * 0.65), behavior: "smooth" });
+                }}
+                className="cosmic-pill absolute left-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/85 transition hover:border-white/30 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:flex"
+              >
+                <ChevronLeft size={16} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Geser poster ke kanan"
+                onClick={() => {
+                  const nav = stripNavRef.current;
+                  if (nav) nav.scrollBy({ left: Math.max(260, nav.clientWidth * 0.65), behavior: "smooth" });
+                }}
+                className="cosmic-pill absolute right-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/85 transition hover:border-white/30 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:flex"
+              >
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </>
           )}
-        </nav>
+          <nav
+            ref={stripNavRef}
+            id="strip-poster"
+            aria-label="Urutan judul"
+            aria-hidden={!stripOpen}
+            onPointerDown={(e) => {
+              if (e.pointerType !== "mouse" || e.button !== 0) return;
+              const nav = stripNavRef.current;
+              if (!nav) return;
+              stripDragRef.current = {
+                active: true,
+                startX: e.clientX,
+                startScroll: nav.scrollLeft,
+                moved: false,
+              };
+            }}
+            className={`scroll-thin flex select-none gap-2.5 overflow-x-auto px-3.5 pb-safe pt-2.5 sm:gap-3 md:px-12 ${
+              stripDragging ? "md:cursor-grabbing" : "md:cursor-grab"
+            }`}
+          >
+            {!stripMounted ? (
+              <div className="h-[7.2rem] w-full" />
+            ) : visibleNodes.length === 0 ? (
+              <div className="flex h-[7.2rem] w-full items-center justify-center text-xs text-[var(--dim)]">
+                Semua judul di filter ini sudah selesai atau tersembunyi.
+              </div>
+            ) : (
+              visibleNodes.map((node, i) => {
+                const isSel = node.id === selectedId;
+                const isWatched = watched.has(node.id);
+                const meta = metaOf(node.id);
+                const canon = canonOf(node.id);
+                const color =
+                  node.kind === "doomsday" ? "#c8ab72" : isWatched ? "#8fbc9f" : threadById(node.thread).color;
+                return (
+                  <div
+                    key={node.id}
+                    data-strip-id={node.id}
+                    className={`group relative w-[4.65rem] shrink-0 pb-1.5 text-left transition sm:w-[5.15rem] ${isSel ? "-translate-y-1" : "hover:-translate-y-0.5"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (stripSuppressClickRef.current) return;
+                        selectNode(node.id);
+                      }}
+                      tabIndex={stripOpen ? 0 : -1}
+                      aria-label={`${i + 1}. ${node.title}${isWatched ? " (sudah ditonton)" : ""}`}
+                      className="block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    >
+                      <span
+                        className="relative block overflow-hidden rounded-lg border-[1.5px]"
+                        style={{
+                          borderColor: isSel
+                            ? color
+                            : isWatched
+                              ? "rgba(143, 188, 159, 0.75)"
+                              : "rgba(255, 255, 255, 0.14)",
+                        }}
+                      >
+                        <img
+                          src={IMG[node.poster]}
+                          alt={`Poster ${node.title}`}
+                          draggable={false}
+                          className={`h-[5.45rem] w-full object-cover transition sm:h-[6rem] ${isWatched ? "brightness-90" : ""}`}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </span>
+                      <span className="mt-1.5 block truncate text-[10.5px] font-semibold leading-tight text-white/95">
+                        {node.title}
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-1 truncate text-[9.5px] leading-tight text-white/65">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: canon.color }} />
+                        <span className="truncate">
+                          {prefs.orderMode === "release" ? meta.releaseYear : node.kind === "doomsday" ? "akhir" : node.year}
+                        </span>
+                        {meta.imdb !== null && (
+                          <span className="ml-auto shrink-0 font-semibold text-[#fbbf24]">
+                            {meta.imdb.toFixed(1)}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={stripOpen ? 0 : -1}
+                      aria-label={isWatched ? `Hapus tanda ditonton ${node.title}` : `Tandai sudah ditonton ${node.title}`}
+                      aria-pressed={isWatched}
+                      title={isWatched ? "Sudah ditonton (klik untuk batal)" : "Tandai sudah ditonton"}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (stripSuppressClickRef.current) return;
+                        toggleWatched(node.id);
+                      }}
+                      className="absolute -right-1 -top-1 flex h-8 w-8 items-start justify-end p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    >
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-full border transition ${
+                          isWatched
+                            ? "border-[#8fbc9f] bg-[#8fbc9f] text-[#0c1710]"
+                            : "border-white/50 bg-black/70 text-transparent hover:border-white hover:text-white/80"
+                        }`}
+                      >
+                        <Check size={9} strokeWidth={3.5} aria-hidden="true" />
+                      </span>
+                    </button>
+                  </div>
+                );
+              })
+            )}
+          </nav>
+        </div>
       </div>
 
       {searchOpen && (

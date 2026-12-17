@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CHARACTERS, NODES, RELEASE_ORDER, canonOf, metaOf, type RecapNode, type ThreadId } from "./data";
@@ -498,6 +498,7 @@ interface NodeGroup {
   defaultFrameColor: string;
   watchedRendered: boolean;
   orderRendered: "timeline" | "release";
+  currentOpacity: number;
   label: THREE.Sprite;
   labelBase: [number, number];
   baseScale: number;
@@ -505,7 +506,7 @@ interface NodeGroup {
   connectorMats: { mat: THREE.ShaderMaterial; base: number }[];
 }
 
-export function Scene3D({
+export const Scene3D = memo(function Scene3D({
   selectedId,
   watched,
   visibleIds,
@@ -531,7 +532,7 @@ export function Scene3D({
     if (!mount) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 1);
@@ -751,6 +752,7 @@ export function Scene3D({
     }
 
     const planets: { mesh: THREE.Mesh; speed: number }[] = [];
+    const sharedPlanetGeo = new THREE.SphereGeometry(1, 32, 24);
     const makePlanet = (
       pos: [number, number, number],
       radius: number,
@@ -780,7 +782,8 @@ export function Scene3D({
         emissiveIntensity: 0.14,
         fog: false,
       });
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 32), mat);
+      const mesh = new THREE.Mesh(sharedPlanetGeo, mat);
+      mesh.scale.setScalar(radius);
       mesh.rotation.z = 0.18;
       holder.add(mesh);
       if (ringed) {
@@ -859,6 +862,7 @@ export function Scene3D({
       vel: THREE.Vector3;
     }
     const comets: Comet[] = [];
+    const sharedCometTailGeo = new THREE.PlaneGeometry(10, 0.5);
     for (let i = 0; i < 3; i++) {
       const group = new THREE.Group();
       const tailMat = new THREE.MeshBasicMaterial({
@@ -870,7 +874,7 @@ export function Scene3D({
         fog: false,
         side: THREE.DoubleSide,
       });
-      const tail = new THREE.Mesh(new THREE.PlaneGeometry(10, 0.5), tailMat);
+      const tail = new THREE.Mesh(sharedCometTailGeo, tailMat);
       tail.position.x = -5;
       const headMat = new THREE.SpriteMaterial({
         map: dot,
@@ -982,6 +986,7 @@ export function Scene3D({
       return { points, mat };
     })();
 
+    const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const texCache = new Map<string, THREE.Texture>();
     const loadTex = (keyName: string): THREE.Texture => {
       const cached = texCache.get(keyName);
@@ -989,40 +994,32 @@ export function Scene3D({
       const url = IMG[keyName] ?? "";
       const tex = new THREE.Texture();
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.anisotropy = maxAnisotropy;
       texCache.set(keyName, tex);
-      const applyImage = (src: string, isBlob = false) => {
+      if (url) {
         const img = new Image();
+        img.decoding = "async";
+        img.crossOrigin = "anonymous";
         img.onload = () => {
           tex.image = img;
           tex.needsUpdate = true;
-          if (isBlob) URL.revokeObjectURL(src);
         };
-        img.onerror = () => {
-          if (isBlob) URL.revokeObjectURL(src);
-        };
-        img.src = src;
-      };
-      fetch(url)
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.blob();
-        })
-        .then((blob) => applyImage(URL.createObjectURL(blob), true))
-        .catch(() => applyImage(url));
+        img.src = url;
+      }
       return tex;
     };
 
     const positions = new Map<string, THREE.Vector3>();
     NODES.forEach((node) => positions.set(node.id, nodePosition(node)));
 
-    const energyMats: THREE.ShaderMaterial[] = [];
-    const flickerMats: { mat: THREE.MeshBasicMaterial; base: number; phase: number; speed: number }[] = [];
-    const mistSprites: { mat: THREE.SpriteMaterial; base: number; phase: number }[] = [];
+    const sharedTimeUniform = { value: 0 };
+    const flickerMats: { mat: THREE.MeshBasicMaterial; base: number; phase: number; speed: number; inTimeline: boolean }[] = [];
+    const mistSprites: { mat: THREE.SpriteMaterial; base: number; phase: number; inTimeline: boolean }[] = [];
     const flowParticles: {
       sprite: THREE.Sprite;
       mat: THREE.SpriteMaterial;
-      curve: THREE.Curve<THREE.Vector3>;
+      lut: Float32Array;
+      lutSegs: number;
       uMin: number;
       uSpan: number;
       offset: number;
@@ -1031,6 +1028,7 @@ export function Scene3D({
       dz: number;
       base: number;
       phase: number;
+      inTimeline: boolean;
     }[] = [];
 
     interface EnergyPalette {
@@ -1094,11 +1092,11 @@ export function Scene3D({
       core: number,
       flowSpeed: number,
     ): THREE.ShaderMaterial => {
-      const mat = new THREE.ShaderMaterial({
+      return new THREE.ShaderMaterial({
         vertexShader: energyVertex,
         fragmentShader: energyFragment,
         uniforms: {
-          uTime: { value: 0 },
+          uTime: sharedTimeUniform,
           uOpacity: { value: opacity },
           uFlow: { value: flowSpeed },
           uPhase: { value: Math.random() * Math.PI * 2 },
@@ -1111,32 +1109,57 @@ export function Scene3D({
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       });
-      energyMats.push(mat);
-      return mat;
+    };
+
+    interface SampledTubeData {
+      length: number;
+      points: THREE.Vector3[];
+      frames: { normals: THREE.Vector3[]; binormals: THREE.Vector3[] };
+    }
+
+    const sampleCurveForTube = (curve: THREE.CatmullRomCurve3, tubular: number): SampledTubeData => {
+      const length = curve.getLength();
+      const frames = curve.computeFrenetFrames(tubular, false);
+      const points: THREE.Vector3[] = new Array(tubular + 1);
+      for (let i = 0; i <= tubular; i++) {
+        points[i] = curve.getPointAt(i / tubular);
+      }
+      return { length, points, frames };
     };
 
     const energyTubeGeometry = (
       curve: THREE.CatmullRomCurve3,
       radius: number,
-      tubular = 260,
-      radial = 14,
+      tubular = 160,
+      radial = 10,
       taperStart = true,
       taperEnd = true,
+      precomputed?: SampledTubeData,
     ): THREE.BufferGeometry => {
-      const length = curve.getLength();
-      const frames = curve.computeFrenetFrames(tubular, false);
+      const sampled = precomputed ?? sampleCurveForTube(curve, tubular);
+      const { length, points, frames } = sampled;
       const phase = Math.random() * Math.PI * 2;
-      const positions: number[] = [];
-      const normals: number[] = [];
-      const uvs: number[] = [];
-      const indices: number[] = [];
+      const vertCount = (tubular + 1) * (radial + 1);
+      const posArr = new Float32Array(vertCount * 3);
+      const normArr = new Float32Array(vertCount * 3);
+      const uvArr = new Float32Array(vertCount * 2);
+      const idxArr = vertCount > 65535 ? new Uint32Array(tubular * radial * 6) : new Uint16Array(tubular * radial * 6);
+      const cosTable = new Float32Array(radial + 1);
+      const sinTable = new Float32Array(radial + 1);
+      for (let j = 0; j <= radial; j++) {
+        const theta = (j / radial) * Math.PI * 2;
+        cosTable[j] = Math.cos(theta);
+        sinTable[j] = Math.sin(theta);
+      }
       const smooth = (x: number) => {
         const t = THREE.MathUtils.clamp(x, 0, 1);
         return t * t * (3 - 2 * t);
       };
+      let pPtr = 0;
+      let uvPtr = 0;
       for (let i = 0; i <= tubular; i++) {
         const u = i / tubular;
-        const p = curve.getPointAt(u);
+        const p = points[i]!;
         const normal = frames.normals[Math.min(i, tubular)]!;
         const binormal = frames.binormals[Math.min(i, tubular)]!;
         const taper = Math.max(
@@ -1146,29 +1169,52 @@ export function Scene3D({
         const wobble =
           1 + 0.06 * Math.sin(u * length * 0.5 + phase) + 0.03 * Math.sin(u * length * 1.6 + phase * 2);
         const r = radius * taper * wobble;
+        const nx = normal.x;
+        const ny = normal.y;
+        const nz = normal.z;
+        const bx = binormal.x;
+        const by = binormal.y;
+        const bz = binormal.z;
+        const px = p.x;
+        const py = p.y;
+        const pz = p.z;
+        const uvX = u * length;
         for (let j = 0; j <= radial; j++) {
-          const theta = (j / radial) * Math.PI * 2;
-          const dir = normal
-            .clone()
-            .multiplyScalar(Math.cos(theta))
-            .addScaledVector(binormal, Math.sin(theta));
-          positions.push(p.x + dir.x * r, p.y + dir.y * r, p.z + dir.z * r);
-          normals.push(dir.x, dir.y, dir.z);
-          uvs.push(u * length, j / radial);
+          const c = cosTable[j]!;
+          const s = sinTable[j]!;
+          const dx = nx * c + bx * s;
+          const dy = ny * c + by * s;
+          const dz = nz * c + bz * s;
+          posArr[pPtr] = px + dx * r;
+          posArr[pPtr + 1] = py + dy * r;
+          posArr[pPtr + 2] = pz + dz * r;
+          normArr[pPtr] = dx;
+          normArr[pPtr + 1] = dy;
+          normArr[pPtr + 2] = dz;
+          pPtr += 3;
+          uvArr[uvPtr] = uvX;
+          uvArr[uvPtr + 1] = j / radial;
+          uvPtr += 2;
         }
       }
+      let idxPtr = 0;
       for (let i = 0; i < tubular; i++) {
         for (let j = 0; j < radial; j++) {
           const a = i * (radial + 1) + j;
           const b = a + radial + 1;
-          indices.push(a, b, a + 1, b, b + 1, a + 1);
+          idxArr[idxPtr++] = a;
+          idxArr[idxPtr++] = b;
+          idxArr[idxPtr++] = a + 1;
+          idxArr[idxPtr++] = b;
+          idxArr[idxPtr++] = b + 1;
+          idxArr[idxPtr++] = a + 1;
         }
       }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
+      geo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+      geo.setAttribute("normal", new THREE.BufferAttribute(normArr, 3));
+      geo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+      geo.setIndex(new THREE.BufferAttribute(idxArr, 1));
       return geo;
     };
 
@@ -1196,6 +1242,7 @@ export function Scene3D({
       } = {},
     ) => {
       const container = opts.target ?? timelineDecor;
+      const inTimeline = container === timelineDecor;
       const flowSpeed = opts.flowSpeed ?? 2.6;
       const intensity = opts.intensity ?? 1;
       const length = curve.getLength();
@@ -1215,10 +1262,11 @@ export function Scene3D({
             { r: radius * 1.22, opacity: 0.22 * intensity, core: 0.34, order: 3 },
             { r: radius * 0.66, opacity: 0.74 * intensity, core: 0.9, order: 4 },
           ];
-      const tubular = Math.round(THREE.MathUtils.clamp(length * 0.9, 260, 560));
+      const tubular = Math.round(THREE.MathUtils.clamp(length * 0.85, 48, 360));
+      const sharedSampled = sampleCurveForTube(curve, tubular);
       for (const layer of layers) {
         const mesh = new THREE.Mesh(
-          energyTubeGeometry(curve, layer.r, tubular, 14, !opts.noTaper && !opts.noTaperStart, !opts.noTaper),
+          energyTubeGeometry(curve, layer.r, tubular, 10, !opts.noTaper && !opts.noTaperStart, !opts.noTaper, sharedSampled),
           makeEnergyMaterial(palette, layer.opacity, layer.core, flowSpeed),
         );
         mesh.renderOrder = layer.order;
@@ -1235,7 +1283,7 @@ export function Scene3D({
           blending: THREE.AdditiveBlending,
           fog: true,
         });
-        flickerMats.push({ mat, base: (i === 3 ? 0.32 : 0.24) * intensity, phase: i * 1.7 + Math.random() * 2, speed: 1.5 + i * 0.45 });
+        flickerMats.push({ mat, base: (i === 3 ? 0.32 : 0.24) * intensity, phase: i * 1.7 + Math.random() * 2, speed: 1.5 + i * 0.45, inTimeline });
         return mat;
       });
 
@@ -1319,7 +1367,7 @@ export function Scene3D({
           energyTubeGeometry(
             filamentCurve,
             (isThick ? 0.042 : 0.03) * fatScale + 0.012,
-            Math.round(THREE.MathUtils.clamp(length * 0.8, 200, 560)),
+            Math.round(THREE.MathUtils.clamp(length * 0.65, 40, 320)),
             5,
             !opts.noTaper && !opts.noTaperStart,
             !opts.noTaper,
@@ -1333,7 +1381,8 @@ export function Scene3D({
       const mistColors = [palette.a, palette.b, palette.c];
       const mistStep = THREE.MathUtils.clamp(length / 14, 9, 18);
       for (let d = mistStep * 0.5; d < length; d += mistStep) {
-        if (Math.abs(curve.getPointAt(d / length).x) > 215) continue;
+        const mp = curve.getPointAt(d / length);
+        if (Math.abs(mp.x) > 215) continue;
         const base = (0.028 + Math.random() * 0.025) * intensity;
         const mat = new THREE.SpriteMaterial({
           map: dot,
@@ -1346,45 +1395,59 @@ export function Scene3D({
         });
         const sprite = new THREE.Sprite(mat);
         sprite.scale.set(radius * (7 + Math.random() * 3), radius * (4 + Math.random() * 2), 1);
-        sprite.position.copy(curve.getPointAt(d / length));
+        sprite.position.copy(mp);
         sprite.renderOrder = 1;
         container.add(sprite);
-        mistSprites.push({ mat, base, phase: Math.random() * Math.PI * 2 });
+        mistSprites.push({ mat, base, phase: Math.random() * Math.PI * 2, inTimeline });
       }
 
       const particleColors = ["#ffffff", "#e0e7ff", "#ddd6fe", "#c4b5fd"];
       const count = opts.particles ?? 8;
-      for (let i = 0; i < count; i++) {
-        const base = 0.35 + Math.random() * 0.3;
-        const mat = new THREE.SpriteMaterial({
-          map: dot,
-          color: new THREE.Color(particleColors[i % particleColors.length]!),
-          transparent: true,
-          depthWrite: false,
-          opacity: base,
-          blending: THREE.AdditiveBlending,
-          fog: false,
-        });
-        const sprite = new THREE.Sprite(mat);
-        sprite.scale.setScalar((0.16 + Math.random() * 0.32) * fatScale + 0.08);
-        const [uMin, uMax] = opts.particleSpan ?? [0, 1];
-        const offset = Math.random() * (uMax - uMin);
-        sprite.position.copy(curve.getPointAt(uMin + offset));
-        sprite.renderOrder = 5;
-        container.add(sprite);
-        flowParticles.push({
-          sprite,
-          mat,
-          curve,
-          uMin,
-          uSpan: uMax - uMin,
-          offset,
-          speed: (2.6 + Math.random() * 1.8) / Math.max(length, 1),
-          dy: gauss() * radius * 1.15,
-          dz: gauss() * radius * 0.9,
-          base,
-          phase: Math.random() * Math.PI * 2,
-        });
+      if (count > 0) {
+        const lutSegs = 256;
+        const lut = new Float32Array((lutSegs + 1) * 3);
+        for (let k = 0; k <= lutSegs; k++) {
+          const p = curve.getPointAt(k / lutSegs);
+          lut[k * 3] = p.x;
+          lut[k * 3 + 1] = p.y;
+          lut[k * 3 + 2] = p.z;
+        }
+        for (let i = 0; i < count; i++) {
+          const base = 0.35 + Math.random() * 0.3;
+          const mat = new THREE.SpriteMaterial({
+            map: dot,
+            color: new THREE.Color(particleColors[i % particleColors.length]!),
+            transparent: true,
+            depthWrite: false,
+            opacity: base,
+            blending: THREE.AdditiveBlending,
+            fog: false,
+          });
+          const sprite = new THREE.Sprite(mat);
+          sprite.scale.setScalar((0.16 + Math.random() * 0.32) * fatScale + 0.08);
+          const [uMin, uMax] = opts.particleSpan ?? [0, 1];
+          const offset = Math.random() * (uMax - uMin);
+          const u0 = uMin + offset;
+          const idx0 = Math.min(lutSegs, Math.round(u0 * lutSegs)) * 3;
+          sprite.position.set(lut[idx0]!, lut[idx0 + 1]!, lut[idx0 + 2]!);
+          sprite.renderOrder = 5;
+          container.add(sprite);
+          flowParticles.push({
+            sprite,
+            mat,
+            lut,
+            lutSegs,
+            uMin,
+            uSpan: uMax - uMin,
+            offset,
+            speed: (2.6 + Math.random() * 1.8) / Math.max(length, 1),
+            dy: gauss() * radius * 1.15,
+            dz: gauss() * radius * 0.9,
+            base,
+            phase: Math.random() * Math.PI * 2,
+            inTimeline,
+          });
+        }
       }
     };
 
@@ -1678,7 +1741,7 @@ export function Scene3D({
     lokiHalo.position.set(lokiPos.x, lokiPos.y, -0.7);
     lokiHalo.renderOrder = 2;
     timelineDecor.add(lokiHalo);
-    mistSprites.push({ mat: lokiHaloMat, base: 0.24, phase: 0 });
+    mistSprites.push({ mat: lokiHaloMat, base: 0.24, phase: 0, inTimeline: true });
     const grip = { x: lokiPos.x, y: lokiPos.y - 4.3 };
     const gripStrand = (pts: [number, number][], finger = 0, z = -2.1) => {
       addEnergyStream(
@@ -1723,7 +1786,7 @@ export function Scene3D({
     gripGlow.position.set(grip.x, grip.y, -0.15);
     gripGlow.renderOrder = 7;
     timelineDecor.add(gripGlow);
-    mistSprites.push({ mat: gripGlowMat, base: 0.58, phase: 1.3 });
+    mistSprites.push({ mat: gripGlowMat, base: 0.58, phase: 1.3, inTimeline: true });
     addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#6ee7b7", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
 
     const releasePositions = new Map<string, THREE.Vector3>();
@@ -1778,6 +1841,27 @@ export function Scene3D({
       }
     }
 
+    const planeGeoCache = new Map<string, THREE.PlaneGeometry>();
+    const getPlaneGeo = (pw: number, ph: number) => {
+      const key = `${pw.toFixed(2)}x${ph.toFixed(2)}`;
+      let g = planeGeoCache.get(key);
+      if (!g) {
+        g = new THREE.PlaneGeometry(pw, ph);
+        planeGeoCache.set(key, g);
+      }
+      return g;
+    };
+    const circleGeoCache = new Map<string, THREE.CircleGeometry>();
+    const getCircleGeo = (radius: number) => {
+      const key = radius.toFixed(3);
+      let g = circleGeoCache.get(key);
+      if (!g) {
+        g = new THREE.CircleGeometry(radius, 32);
+        circleGeoCache.set(key, g);
+      }
+      return g;
+    };
+
     const groups: NodeGroup[] = [];
     const pickables: THREE.Object3D[] = [];
     NODES.forEach((node) => {
@@ -1820,13 +1904,13 @@ export function Scene3D({
       billboard.add(glow);
 
       const frameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accent), transparent: true, opacity: 0.92 });
-      const frame = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.24, h + 0.24), frameMat);
+      const frame = new THREE.Mesh(getPlaneGeo(w + 0.24, h + 0.24), frameMat);
       frame.position.set(0, posterY, -0.03);
       frame.renderOrder = 5;
       billboard.add(frame);
 
       const posterMat = new THREE.MeshBasicMaterial({ map: loadTex(node.poster), transparent: true });
-      const poster = new THREE.Mesh(new THREE.PlaneGeometry(w, h), posterMat);
+      const poster = new THREE.Mesh(getPlaneGeo(w, h), posterMat);
       poster.position.set(0, posterY, 0);
       poster.renderOrder = 6;
       poster.userData.nodeId = node.id;
@@ -1868,10 +1952,12 @@ export function Scene3D({
         { r: 0.22, opacity: 0.14, core: 0.15 },
         { r: 0.065, opacity: 0.36, core: 0.45 },
       ];
+      const connCurve = connectorCurve(0);
+      const connSampled = sampleCurveForTube(connCurve, 24);
       for (const layer of connectorLayers) {
         const mat = makeEnergyMaterial(palette, layer.opacity, layer.core, 2.2);
         const tube = new THREE.Mesh(
-          energyTubeGeometry(connectorCurve(0), layer.r, 40, 10, true, true),
+          energyTubeGeometry(connCurve, layer.r, 24, 8, true, true, connSampled),
           mat,
         );
         tube.renderOrder = 4;
@@ -1899,9 +1985,9 @@ export function Scene3D({
         if (!ch) return;
         const r = big ? 0.62 : 0.54;
         const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#f5f5f5"), transparent: true, opacity: 0.9 });
-        const ring = new THREE.Mesh(new THREE.CircleGeometry(r + 0.04, 40), ringMat);
+        const ring = new THREE.Mesh(getCircleGeo(r + 0.04), ringMat);
         const faceMat = new THREE.MeshBasicMaterial({ map: loadTex(ch.img), transparent: true });
-        const face = new THREE.Mesh(new THREE.CircleGeometry(r, 40), faceMat);
+        const face = new THREE.Mesh(getCircleGeo(r), faceMat);
         const ox = ci === 0 ? -w / 2 + 0.52 : w / 2 - 0.52;
         const oy = posterY + (ci === 0 ? h / 2 - 0.52 : -h / 2 + 0.52);
         ring.position.set(ox, oy, 0.06);
@@ -1941,6 +2027,7 @@ export function Scene3D({
         defaultFrameColor: accent,
         watchedRendered: initialWatched,
         orderRendered: initialOrder,
+        currentOpacity: 1,
         label,
         labelBase,
         baseScale: 1,
@@ -1972,11 +2059,17 @@ export function Scene3D({
     const pointer = new THREE.Vector2();
     let downAt: { x: number; y: number } | null = null;
     let hoverId: string | null = null;
+    let hoverDirty = false;
+    let hoverClientX = 0;
+    let hoverClientY = 0;
+    let lastHoverTime = 0;
+    let canvasRect = renderer.domElement.getBoundingClientRect();
 
-    const pick = (ev: PointerEvent): string | null => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    const pickAt = (clientX: number, clientY: number): string | null => {
+      const w = canvasRect.width || 1;
+      const h = canvasRect.height || 1;
+      pointer.x = ((clientX - canvasRect.left) / w) * 2 - 1;
+      pointer.y = -((clientY - canvasRect.top) / h) * 2 + 1;
       ray.setFromCamera(pointer, camera);
       const hits = ray.intersectObjects(pickables, false);
       const hit = hits[0];
@@ -1998,7 +2091,7 @@ export function Scene3D({
       const moved = Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y);
       downAt = null;
       if (moved > 6) return;
-      const id = pick(ev);
+      const id = pickAt(ev.clientX, ev.clientY);
       if (id === "__coming_soon_sw__") {
         stateRef.current.onOpenComingSoon?.();
         return;
@@ -2006,15 +2099,17 @@ export function Scene3D({
       if (id) stateRef.current.onSelect(id);
     };
     const onMove = (ev: PointerEvent) => {
-      hoverId = pick(ev);
-      renderer.domElement.style.cursor = hoverId ? "pointer" : "grab";
+      if (ev.buttons !== 0 || ev.pointerType === "touch") return;
+      hoverClientX = ev.clientX;
+      hoverClientY = ev.clientY;
+      hoverDirty = true;
     };
     const onContext = (ev: MouseEvent) => {
       ev.preventDefault();
     };
     renderer.domElement.addEventListener("pointerdown", onDown);
     renderer.domElement.addEventListener("pointerup", onUp);
-    renderer.domElement.addEventListener("pointermove", onMove);
+    renderer.domElement.addEventListener("pointermove", onMove, { passive: true });
     renderer.domElement.addEventListener("contextmenu", onContext);
 
     const resize = () => {
@@ -2023,6 +2118,7 @@ export function Scene3D({
       renderer.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      canvasRect = renderer.domElement.getBoundingClientRect();
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -2101,16 +2197,39 @@ export function Scene3D({
     const clock = new THREE.Clock();
     let raf = 0;
     let readySent = false;
+    let paused = false;
+    let prevCursor = "grab";
     const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
     const tick = () => {
+      if (paused) return;
       raf = requestAnimationFrame(tick);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
       const { selectedId: sel, watched: wat, visibleIds: visIds, orderMode: ord, activeThread: thread } = stateRef.current;
-      timelineDecor.visible = ord === "timeline";
-      releaseDecor.visible = ord === "release";
-      swGroup.position.lerp(ord === "release" ? swReleasePos : swTimelinePos, Math.min(1, dt * 6));
+      const isTimeline = ord === "timeline";
+      timelineDecor.visible = isTimeline;
+      releaseDecor.visible = !isTimeline;
+
+      const swTarget = isTimeline ? swTimelinePos : swReleasePos;
+      if (swGroup.position.distanceToSquared(swTarget) > 1e-5) {
+        swGroup.position.lerp(swTarget, reduced ? 1 : Math.min(1, dt * 6));
+        if (swGroup.position.distanceToSquared(swTarget) <= 1e-5) swGroup.position.copy(swTarget);
+      }
+
+      if (hoverDirty) {
+        const now = performance.now();
+        if (now - lastHoverTime >= 33) {
+          hoverDirty = false;
+          lastHoverTime = now;
+          hoverId = pickAt(hoverClientX, hoverClientY);
+          const nextCursor = hoverId ? "pointer" : "grab";
+          if (nextCursor !== prevCursor) {
+            prevCursor = nextCursor;
+            renderer.domElement.style.cursor = nextCursor;
+          }
+        }
+      }
 
       if (fly) {
         fly.t += dt / fly.dur;
@@ -2121,6 +2240,7 @@ export function Scene3D({
       }
 
       if (!reduced) {
+        sharedTimeUniform.value = t;
         for (const galaxy of galaxies) galaxy.points.rotation.y += dt * galaxy.speed;
         for (const nebula of nebulas) nebula.mat.rotation += dt * nebula.spin;
         for (const orb of orbs) {
@@ -2138,10 +2258,8 @@ export function Scene3D({
           (layer.points.material as THREE.PointsMaterial).opacity =
             layer.base * (0.88 + 0.12 * Math.sin(t * 0.9 + layer.phase));
         }
-        for (const mat of energyMats) {
-          mat.uniforms.uTime!.value = t;
-        }
         for (const f of flickerMats) {
+          if (f.inTimeline && !isTimeline) continue;
           const flicker =
             0.45 +
             0.35 * Math.sin(t * f.speed * 2.3 + f.phase) +
@@ -2149,11 +2267,22 @@ export function Scene3D({
           f.mat.opacity = f.base * THREE.MathUtils.clamp(flicker, 0.12, 1);
         }
         for (const mist of mistSprites) {
+          if (mist.inTimeline && !isTimeline) continue;
           mist.mat.opacity = mist.base * (0.78 + 0.22 * Math.sin(t * 0.6 + mist.phase));
         }
         for (const fp of flowParticles) {
-          const p = fp.curve.getPointAt(fp.uMin + ((fp.offset + t * fp.speed) % fp.uSpan));
-          fp.sprite.position.set(p.x, p.y + fp.dy, p.z + fp.dz);
+          if (fp.inTimeline && !isTimeline) continue;
+          const u = fp.uMin + ((fp.offset + t * fp.speed) % fp.uSpan);
+          const fIdx = u * fp.lutSegs;
+          const i0 = Math.min(fp.lutSegs - 1, Math.floor(fIdx));
+          const frac = fIdx - i0;
+          const b0 = i0 * 3;
+          const b1 = b0 + 3;
+          const lut = fp.lut;
+          const px = lut[b0]! + (lut[b1]! - lut[b0]!) * frac;
+          const py = lut[b0 + 1]! + (lut[b1 + 1]! - lut[b0 + 1]!) * frac;
+          const pz = lut[b0 + 2]! + (lut[b1 + 2]! - lut[b0 + 2]!) * frac;
+          fp.sprite.position.set(px, py + fp.dy, pz + fp.dz);
           fp.mat.opacity = fp.base * (0.65 + 0.35 * Math.sin(t * 2.4 + fp.phase));
         }
         for (const comet of comets) {
@@ -2179,34 +2308,46 @@ export function Scene3D({
       const nearFade = THREE.MathUtils.clamp(1.35 - camDist / 55, 0.12, 1);
       dust.mat.opacity = 0.3 * nearFade;
       foreground.mat.opacity = 0.18 * nearFade;
+      const labelFactor = THREE.MathUtils.clamp(camDist / 45, 1, 1.28);
+      const lerp6 = Math.min(1, dt * 6);
+      const lerp8 = Math.min(1, dt * 8);
+      const lerp7 = Math.min(1, dt * 7);
+      const selConnected = sel !== null ? connectedTo.get(sel) : undefined;
 
       for (const g of groups) {
-        const targetPos = ord === "release" ? g.releasePos : g.timelinePos;
-        g.group.position.lerp(targetPos, reduced ? 1 : Math.min(1, dt * 6));
-        g.connectorGroup.visible = ord === "timeline";
+        const targetPos = isTimeline ? g.timelinePos : g.releasePos;
+        if (g.group.position.distanceToSquared(targetPos) > 1e-5) {
+          g.group.position.lerp(targetPos, reduced ? 1 : lerp6);
+          if (g.group.position.distanceToSquared(targetPos) <= 1e-5) g.group.position.copy(targetPos);
+        }
+        g.connectorGroup.visible = isTimeline;
         const isSel = g.node.id === sel;
         const filteredOut = !visIds.has(g.node.id);
         const threadDimmed = thread !== null && g.node.thread !== thread && g.node.kind !== "doomsday";
-        const focusDimmed =
-          sel !== null && !isSel && !(connectedTo.get(sel)?.has(g.node.id) ?? false);
+        const focusDimmed = sel !== null && !isSel && !(selConnected?.has(g.node.id) ?? false);
         const targetScale = isSel ? 1.18 : !filteredOut && hoverId === g.node.id ? 1.08 : 1;
-        const s = g.billboard.scale.x + (targetScale - g.billboard.scale.x) * Math.min(1, dt * 8);
-        g.billboard.scale.setScalar(s);
+        const currScale = g.billboard.scale.x;
+        if (Math.abs(targetScale - currScale) > 1e-4) {
+          const nextScale = currScale + (targetScale - currScale) * lerp8;
+          g.billboard.scale.setScalar(Math.abs(targetScale - nextScale) <= 1e-4 ? targetScale : nextScale);
+        }
         g.billboard.quaternion.copy(camera.quaternion);
         if (!reduced) {
           g.billboard.position.y = Math.sin(t * 0.55 + g.phase) * 0.16;
           g.billboard.position.x = Math.sin(t * 0.38 + g.phase * 1.3) * 0.08;
           g.billboard.rotateZ(Math.sin(t * 0.45 + g.phase) * 0.025);
         }
-        const labelFactor = THREE.MathUtils.clamp(camDist / 45, 1, 1.28);
         g.label.scale.set(g.labelBase[0] * labelFactor, g.labelBase[1] * labelFactor, 1);
-        const opacity = filteredOut ? 0.07 : threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
-        for (const { mat, base } of g.mats) {
-          mat.opacity += (opacity * base - mat.opacity) * Math.min(1, dt * 6);
-        }
-        for (const { mat, base } of g.connectorMats) {
-          const uniform = mat.uniforms.uOpacity!;
-          uniform.value += (opacity * base - uniform.value) * Math.min(1, dt * 6);
+        const targetOpacity = filteredOut ? 0.07 : threadDimmed ? 0.16 : focusDimmed ? 0.42 : 1;
+        if (Math.abs(targetOpacity - g.currentOpacity) > 0.001) {
+          const nextOp = g.currentOpacity + (targetOpacity - g.currentOpacity) * lerp6;
+          g.currentOpacity = Math.abs(targetOpacity - nextOp) <= 0.001 ? targetOpacity : nextOp;
+          for (const { mat, base } of g.mats) {
+            mat.opacity = g.currentOpacity * base;
+          }
+          for (const { mat, base } of g.connectorMats) {
+            mat.uniforms.uOpacity!.value = g.currentOpacity * base;
+          }
         }
         const isWatched = wat.has(g.node.id);
         if (isWatched !== g.watchedRendered || ord !== g.orderRendered) {
@@ -2223,8 +2364,11 @@ export function Scene3D({
       for (const e of edgeMats) {
         const active = sel !== null && (e.from === sel || e.to === sel);
         const target = active ? 0.95 : 0;
-        e.mat.opacity += (target - e.mat.opacity) * Math.min(1, dt * 7);
-        (e.mat.userData.mesh as THREE.Mesh).visible = e.mat.opacity > 0.02;
+        if (Math.abs(target - e.mat.opacity) > 0.002) {
+          const nextOp = e.mat.opacity + (target - e.mat.opacity) * lerp7;
+          e.mat.opacity = Math.abs(target - nextOp) <= 0.002 ? target : nextOp;
+          (e.mat.userData.mesh as THREE.Mesh).visible = e.mat.opacity > 0.02;
+        }
       }
 
       controls.update();
@@ -2238,10 +2382,23 @@ export function Scene3D({
         stateRef.current.onReady?.();
       }
     };
+    const onVisibility = () => {
+      if (document.hidden) {
+        paused = true;
+        cancelAnimationFrame(raf);
+      } else if (paused) {
+        paused = false;
+        clock.getDelta();
+        tick();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     tick();
 
     return () => {
+      paused = true;
       cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVisibility);
       ro.disconnect();
       controls.removeEventListener("start", onControlStart);
       renderer.domElement.removeEventListener("pointerdown", onDown);
@@ -2250,6 +2407,7 @@ export function Scene3D({
       renderer.domElement.removeEventListener("contextmenu", onContext);
       controls.dispose();
       const disposedTextures = new Set<THREE.Texture>();
+      const disposedGeos = new Set<THREE.BufferGeometry>();
       const disposeMat = (m: THREE.Material) => {
         const map = (m as { map?: THREE.Texture | null }).map;
         if (map && !disposedTextures.has(map)) {
@@ -2260,7 +2418,10 @@ export function Scene3D({
       };
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.geometry && !disposedGeos.has(mesh.geometry)) {
+          disposedGeos.add(mesh.geometry);
+          mesh.geometry.dispose();
+        }
         const mat = (mesh as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
         if (Array.isArray(mat)) mat.forEach(disposeMat);
         else if (mat) disposeMat(mat);
@@ -2278,4 +2439,4 @@ export function Scene3D({
   }, []);
 
   return <div ref={mountRef} className="absolute inset-0" aria-label="Peta semesta 3D recap Doomsday" role="img" />;
-}
+});
