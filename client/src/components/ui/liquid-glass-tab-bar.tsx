@@ -411,7 +411,9 @@ export function LiquidGlassTabBar({
     if (!bar) return;
     const deferTouchScroll = isVertical && nested && e.pointerType === "touch";
     if (!deferTouchScroll) {
-      bar.setPointerCapture(e.pointerId);
+      try {
+        bar.setPointerCapture(e.pointerId);
+      } catch {}
     }
 
     if (settleTimerRef.current !== null) {
@@ -459,7 +461,8 @@ export function LiquidGlassTabBar({
     const currentCoord = isVertical ? e.clientY : e.clientX;
     const delta = currentCoord - gestureRef.current.downCoord;
     if (!gestureRef.current.didDrag) {
-      if (Math.abs(delta) <= 3) return;
+      const dragThreshold = e.pointerType === "touch" ? 10 : 3;
+      if (Math.abs(delta) <= dragThreshold) return;
       gestureRef.current.didDrag = true;
     }
 
@@ -490,7 +493,7 @@ export function LiquidGlassTabBar({
 
     const projected = gestureRef.current.didDrag
       ? p.targetPos + p.vel * 0.03
-      : p.targetPos;
+      : gestureRef.current.startCenter;
     const targetIdx = findNearestIndex(projected, p.slotSize, p.padding);
 
     if (isQuickTap) {

@@ -868,7 +868,7 @@ function useLiquidGlassSurface<T extends HTMLElement>(
     background: isDark
       ? isRefracting
         ? isRegular
-          ? "linear-gradient(155deg, rgba(16, 20, 32, 0.36) 0%, rgba(8, 11, 22, 0.44) 52%, rgba(6, 9, 18, 0.52) 100%)"
+          ? "radial-gradient(ellipse 78% 72% at 50% 50%, rgba(5, 8, 16, 0.72) 0%, rgba(6, 9, 18, 0.58) 58%, rgba(8, 11, 22, 0.18) 100%), linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(6, 9, 18, 0.12) 100%)"
           : "linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 16, 28, 0.28) 44%, rgba(8, 11, 22, 0.38) 100%)"
         : isRegular
           ? "linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 16, 28, 0.58) 48%, rgba(8, 11, 22, 0.72) 100%)"
@@ -882,6 +882,7 @@ function useLiquidGlassSurface<T extends HTMLElement>(
         : "0 12px 32px -8px rgb(0 0 0 / 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), inset 0 0 18px rgba(255, 255, 255, 0.05)"
       : "var(--lg-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.4)",
     border: isDark ? "1px solid rgba(255, 255, 255, 0.16)" : "1px solid rgba(255, 255, 255, 0.6)",
+    textShadow: isDark ? "0 1px 2px rgba(0, 0, 0, 0.72)" : undefined,
     transition: fluid ? "width 0.38s var(--lg-spring), height 0.38s var(--lg-spring)" : undefined,
     willChange: interactive ? "transform" : undefined,
   };

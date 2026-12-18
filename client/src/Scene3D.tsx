@@ -2135,62 +2135,80 @@ export const Scene3D = memo(function Scene3D({
 
     const swTimelineBase = positions.get("doomsday")?.clone() ?? new THREE.Vector3(doomsdayX + 2.4, 6.5, 0);
     const swReleaseBase = releasePositions.get("doomsday")?.clone() ?? swTimelineBase.clone();
-    const swTimelinePos = swTimelineBase.clone().add(new THREE.Vector3(14.5, 0, 0));
-    const swReleasePos = swReleaseBase.clone().add(new THREE.Vector3(14.5, 0, 0));
+    const swTimelinePos = swTimelineBase.clone().add(new THREE.Vector3(12.5, 0, 0));
+    const swReleasePos = swReleaseBase.clone().add(new THREE.Vector3(12.5, 0, 0));
     const swGroup = new THREE.Group();
     swGroup.position.copy(stateRef.current.orderMode === "release" ? swReleasePos : swTimelinePos);
-    const swCanvas = document.createElement("canvas");
-    swCanvas.width = 512;
-    swCanvas.height = 768;
-    const swCtx = swCanvas.getContext("2d");
-    if (swCtx) {
-      const grad = swCtx.createLinearGradient(0, 0, 0, 768);
-      grad.addColorStop(0, "#171426");
-      grad.addColorStop(0.55, "#0d0f1a");
-      grad.addColorStop(1, "#1e160d");
-      swCtx.fillStyle = grad;
-      swCtx.fillRect(0, 0, 512, 768);
-      swCtx.strokeStyle = "rgba(251, 191, 36, 0.72)";
-      swCtx.lineWidth = 10;
-      swCtx.setLineDash([22, 14]);
-      swCtx.strokeRect(20, 20, 472, 728);
-      swCtx.setLineDash([]);
-      swCtx.fillStyle = "rgba(251, 191, 36, 0.16)";
-      swCtx.fillRect(104, 150, 304, 48);
-      swCtx.strokeStyle = "rgba(251, 191, 36, 0.6)";
-      swCtx.lineWidth = 2;
-      swCtx.strokeRect(104, 150, 304, 48);
-      swCtx.textAlign = "center";
-      swCtx.fillStyle = "#fde68a";
-      swCtx.font = "700 22px system-ui, sans-serif";
-      swCtx.fillText("COMING SOON", 256, 182);
-      swCtx.fillStyle = "rgba(226, 232, 240, 0.72)";
-      swCtx.font = "700 26px system-ui, sans-serif";
-      swCtx.fillText("AVENGERS", 256, 330);
-      swCtx.fillStyle = "#ffffff";
-      swCtx.font = "800 58px system-ui, sans-serif";
-      swCtx.fillText("SECRET", 256, 402);
-      swCtx.fillText("WARS", 256, 468);
-      swCtx.fillStyle = "#fbbf24";
-      swCtx.font = "700 30px system-ui, sans-serif";
-      swCtx.fillText("17 DES 2027", 256, 558);
-      swCtx.fillStyle = "rgba(203, 213, 225, 0.62)";
-      swCtx.font = "600 20px system-ui, sans-serif";
-      swCtx.fillText("PENUTUP PHASE 6", 256, 616);
-    }
-    const swTex = new THREE.CanvasTexture(swCanvas);
-    swTex.colorSpace = THREE.SRGBColorSpace;
-    const swMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.2, 10.8),
-      new THREE.MeshBasicMaterial({ map: swTex, transparent: true, opacity: 0.94 }),
+    const swBillboard = new THREE.Group();
+    swGroup.add(swBillboard);
+    const swW = 5.4;
+    const swH = swW * 1.5;
+    const swGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: dot,
+        color: new THREE.Color("#fbbf24"),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+      }),
     );
+    swGlow.scale.set(swW * 1.9, swH * 1.55, 1);
+    swGlow.position.set(0, 0, -0.28);
+    swGlow.renderOrder = 2;
+    swBillboard.add(swGlow);
+    const swFrame = new THREE.Mesh(
+      getPlaneGeo(swW + 0.24, swH + 0.24),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color("#fbbf24"), transparent: true, opacity: 0.92 }),
+    );
+    swFrame.position.set(0, 0, -0.03);
+    swFrame.renderOrder = 5;
+    swBillboard.add(swFrame);
+    const swMesh = new THREE.Mesh(
+      getPlaneGeo(swW, swH),
+      new THREE.MeshBasicMaterial({ map: loadTex("poster-secretwars"), transparent: true, opacity: 0.98 }),
+    );
+    swMesh.renderOrder = 6;
     swMesh.userData = { nodeId: "__coming_soon_sw__" };
-    swGroup.add(swMesh);
+    swBillboard.add(swMesh);
+    const swLabelCanvas = document.createElement("canvas");
+    swLabelCanvas.width = 512;
+    swLabelCanvas.height = 176;
+    const swLabelCtx = swLabelCanvas.getContext("2d");
+    if (swLabelCtx) {
+      swLabelCtx.textAlign = "center";
+      swLabelCtx.fillStyle = "rgba(251, 191, 36, 0.2)";
+      swLabelCtx.beginPath();
+      swLabelCtx.roundRect(138, 12, 236, 38, 19);
+      swLabelCtx.fill();
+      swLabelCtx.strokeStyle = "rgba(251, 191, 36, 0.72)";
+      swLabelCtx.lineWidth = 2;
+      swLabelCtx.stroke();
+      swLabelCtx.fillStyle = "#fde68a";
+      swLabelCtx.font = "800 20px system-ui, sans-serif";
+      swLabelCtx.fillText("COMING SOON", 256, 38);
+      swLabelCtx.fillStyle = "#ffffff";
+      swLabelCtx.font = "800 30px system-ui, sans-serif";
+      swLabelCtx.fillText("SECRET WARS", 256, 94);
+      swLabelCtx.fillStyle = "rgba(226, 232, 240, 0.82)";
+      swLabelCtx.font = "600 22px system-ui, sans-serif";
+      swLabelCtx.fillText("17 Des 2027 · Phase 6", 256, 130);
+    }
+    const swLabelTex = new THREE.CanvasTexture(swLabelCanvas);
+    swLabelTex.colorSpace = THREE.SRGBColorSpace;
+    const swLabel = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: swLabelTex, transparent: true, depthWrite: false }),
+    );
+    swLabel.scale.set(5.0, 1.72, 1);
+    swLabel.position.set(0, 5.4, 0);
+    swLabel.renderOrder = 9;
+    swBillboard.add(swLabel);
     pickables.push(swMesh);
     scene.add(swGroup);
     const swLineGeo = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-10.2, 0, -0.2),
-      new THREE.Vector3(-3.8, 0, -0.2),
+      new THREE.Vector3(-9.4, 0, -0.2),
+      new THREE.Vector3(-3.0, 0, -0.2),
     ]);
     const swLineMat = new THREE.LineDashedMaterial({
       color: "#fbbf24",
@@ -2225,6 +2243,11 @@ export const Scene3D = memo(function Scene3D({
       if (swGroup.position.distanceToSquared(swTarget) > 1e-5) {
         swGroup.position.lerp(swTarget, reduced ? 1 : Math.min(1, dt * 6));
         if (swGroup.position.distanceToSquared(swTarget) <= 1e-5) swGroup.position.copy(swTarget);
+      }
+      swBillboard.quaternion.copy(camera.quaternion);
+      if (!reduced) {
+        swBillboard.position.y = Math.sin(t * 0.55 + 1.1) * 0.16;
+        swBillboard.position.x = Math.sin(t * 0.38 + 1.5) * 0.08;
       }
 
       if (hoverDirty) {

@@ -31,7 +31,7 @@ import { LiquidGlassTabBar } from "./components/ui/liquid-glass-tab-bar";
 const ComingSoonModal = lazy(() => import("./components/ComingSoonModal").then((m) => ({ default: m.ComingSoonModal })));
 const NodePanel = lazy(() => import("./components/NodePanel").then((m) => ({ default: m.NodePanel })));
 const QuizModal = lazy(() => import("./components/QuizModal").then((m) => ({ default: m.QuizModal })));
-const SearchModal = lazy(() => import("./components/SearchModal").then((m) => ({ default: m.SearchModal })));
+import { SearchModal } from "./components/SearchModal";
 import {
   NODES,
   QUIZ,
@@ -688,7 +688,7 @@ export function App() {
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 px-2.5 pt-safe sm:px-5">
         <div className="mt-2 flex flex-nowrap items-center justify-between gap-1.5 sm:mt-3 sm:gap-2">
-          <div ref={menuRef} className="pointer-events-auto relative order-1 shrink-0">
+          <div ref={menuRef} className="pointer-events-auto relative shrink-0">
               <LiquidGlassTabBar
                 ariaLabel="Menu dan Filter"
                 appearance="dark"

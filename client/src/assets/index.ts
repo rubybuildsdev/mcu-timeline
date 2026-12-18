@@ -176,6 +176,7 @@ import poster_jessicajones from "./poster-jessicajones.webp";
 import poster_lukecage from "./poster-lukecage.webp";
 import poster_punisher from "./poster-punisher.webp";
 import poster_runaways from "./poster-runaways.webp";
+import poster_secretwars from "./poster-secretwars.webp";
 
 export const IMG: Record<string, string> = {
   "char-agatha": char_agatha,
@@ -355,4 +356,5 @@ export const IMG: Record<string, string> = {
   "poster-lukecage": poster_lukecage,
   "poster-punisher": poster_punisher,
   "poster-runaways": poster_runaways,
+  "poster-secretwars": poster_secretwars,
 };
