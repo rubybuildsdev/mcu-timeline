@@ -1,7 +1,12 @@
 node_modules/
 client/dist/
 server/dist/
+dist/
+.vercel/
+coverage/
 *.tsbuildinfo
+*.tsbuildinfo.*
+.tsbuildinfo*
 app.db
 app.db-shm
 app.db-wal
@@ -9,4 +14,8 @@ app.db-wal
 Thumbs.db
 .env
 .env.*
+*.local
 *.log
+*.swp
+.vscode/
+.idea/
