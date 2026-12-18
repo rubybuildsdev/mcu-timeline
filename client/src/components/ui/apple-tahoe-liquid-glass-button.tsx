@@ -298,11 +298,11 @@ function bakeDisplacementMap(
   height: number,
   radius: number,
   bezel: number,
+  maxDim = 384,
 ): string {
   if (typeof document === "undefined") return "";
   const w = Math.max(16, Math.round(width));
   const h = Math.max(16, Math.round(height));
-  const maxDim = 256;
   const scale = Math.max(w, h) > maxDim ? maxDim / Math.max(w, h) : 1;
   const cw = Math.max(16, Math.round(w * scale));
   const ch = Math.max(16, Math.round(h * scale));
@@ -422,6 +422,7 @@ function acquireFilter(
   blur: number,
   dispersion: number,
   tint?: string,
+  maxDim = 384,
 ): string {
   const qw = Math.max(24, Math.round(width / 4) * 4);
   const qh = Math.max(24, Math.round(height / 4) * 4);
@@ -430,7 +431,7 @@ function acquireFilter(
   const qref = Math.round(Math.max(0, refraction) * 10) / 10;
   const qblur = Math.round(Math.max(0, blur) * 10) / 10;
   const qdisp = Math.round(Math.min(1, Math.max(0, dispersion)) * 20) / 20;
-  const key = `${qw}x${qh}-r${qr}-b${qb}-ref${qref}-bl${qblur}-d${qdisp}-t${tint ?? ""}`;
+  const key = `${qw}x${qh}-r${qr}-b${qb}-m${maxDim}-ref${qref}-bl${qblur}-d${qdisp}-t${tint ?? ""}`;
 
   const existing = filterRegistry.get(key);
   if (existing) {
@@ -441,10 +442,10 @@ function acquireFilter(
   const host = ensureDefsHost();
   if (!host) return "";
 
-  const mapKey = `${qw}x${qh}-r${qr}-b${qb}`;
+  const mapKey = `${qw}x${qh}-r${qr}-b${qb}-m${maxDim}`;
   let dataUrl = mapCache.get(mapKey);
   if (!dataUrl) {
-    dataUrl = bakeDisplacementMap(qw, qh, qr, qb);
+    dataUrl = bakeDisplacementMap(qw, qh, qr, qb, maxDim);
     if (!dataUrl) return "";
     if (mapCache.size > 64) {
       const oldest = mapCache.keys().next().value;
@@ -666,7 +667,8 @@ function useLiquidGlassSurface<T extends HTMLElement>(
     (window.matchMedia?.("(pointer: coarse)").matches ||
       (navigator.maxTouchPoints > 0 && window.innerWidth < 1024));
   const dispersion = isCoarseMobile ? 0 : (options.dispersion ?? 0);
-  const fallbackBlur = options.fallbackBlur ?? 10;
+  const mapMaxDim = isCoarseMobile ? 128 : 384;
+  const fallbackBlur = options.fallbackBlur ?? 16;
   const interactive = options.interactive ?? false;
   const fluid = options.fluid ?? false;
   const tint = options.tint;
@@ -702,6 +704,7 @@ function useLiquidGlassSurface<T extends HTMLElement>(
         blur,
         dispersion,
         tint,
+        mapMaxDim,
       );
       if (nextId !== currentId) {
         if (currentId) releaseFilter(currentId);
@@ -717,7 +720,7 @@ function useLiquidGlassSurface<T extends HTMLElement>(
       ro.disconnect();
       if (currentId) releaseFilter(currentId);
     };
-  }, [ref, resolvedMode, refraction, bezel, blur, dispersion, tint]);
+  }, [ref, resolvedMode, refraction, bezel, blur, dispersion, tint, mapMaxDim]);
 
   React.useEffect(() => {
     const el = ref.current;
@@ -852,23 +855,31 @@ function useLiquidGlassSurface<T extends HTMLElement>(
   const isDark = appearance === "dark";
   const isRegular = material === "regular";
   const isRefracting = resolvedMode === "refract" && Boolean(filterId);
+  const frostSaturation = options.saturation ?? 1.65;
+  const frostBrightness = options.brightness ?? 1.02;
   const backdropValue = isRefracting
     ? `url(#${filterId}) saturate(${saturation}) brightness(${brightness})`
-    : `blur(${fallbackBlur}px) saturate(${saturation}) brightness(${brightness})`;
+    : `blur(${fallbackBlur}px) saturate(${frostSaturation}) brightness(${frostBrightness})`;
 
   const surfaceStyle: React.CSSProperties = {
     ...COMPONENT_THEME,
     backdropFilter: backdropValue,
     WebkitBackdropFilter: isRefracting ? undefined : backdropValue,
     background: isDark
-      ? isRegular
-        ? "linear-gradient(155deg, rgba(16, 20, 32, 0.36) 0%, rgba(8, 11, 22, 0.44) 52%, rgba(6, 9, 18, 0.52) 100%)"
-        : "linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 16, 28, 0.28) 44%, rgba(8, 11, 22, 0.38) 100%)"
+      ? isRefracting
+        ? isRegular
+          ? "linear-gradient(155deg, rgba(16, 20, 32, 0.36) 0%, rgba(8, 11, 22, 0.44) 52%, rgba(6, 9, 18, 0.52) 100%)"
+          : "linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 16, 28, 0.28) 44%, rgba(8, 11, 22, 0.38) 100%)"
+        : isRegular
+          ? "linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 16, 28, 0.58) 48%, rgba(8, 11, 22, 0.72) 100%)"
+          : "linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(16, 20, 34, 0.42) 50%, rgba(10, 14, 26, 0.56) 100%)"
       : isRegular
         ? "linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(244, 246, 252, 0.52) 100%)"
         : "linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.18) 100%)",
     boxShadow: isDark
-      ? "0 10px 28px -8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -0.5px 0 rgba(255, 255, 255, 0.14), inset 0.5px 0 0 rgba(255, 255, 255, 0.12), inset -0.5px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 16px rgba(255, 255, 255, 0.04)"
+      ? isRefracting
+        ? "0 10px 28px -8px rgb(0 0 0 / 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -0.5px 0 rgba(255, 255, 255, 0.14), inset 0.5px 0 0 rgba(255, 255, 255, 0.12), inset -0.5px 0 0 rgba(255, 255, 255, 0.08), inset 0 0 16px rgba(255, 255, 255, 0.04)"
+        : "0 12px 32px -8px rgb(0 0 0 / 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), inset 0 0 18px rgba(255, 255, 255, 0.05)"
       : "var(--lg-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.4)",
     border: isDark ? "1px solid rgba(255, 255, 255, 0.16)" : "1px solid rgba(255, 255, 255, 0.6)",
     transition: fluid ? "width 0.38s var(--lg-spring), height 0.38s var(--lg-spring)" : undefined,

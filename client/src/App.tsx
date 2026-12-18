@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Brain,
   Calendar,
@@ -25,12 +25,13 @@ import {
   Zap,
 } from "lucide-react";
 import { Scene3D } from "./Scene3D";
-import { ComingSoonModal } from "./components/ComingSoonModal";
 import { LiquidGlass, LiquidGlassButton } from "./components/ui/apple-tahoe-liquid-glass-button";
 import { LiquidGlassTabBar } from "./components/ui/liquid-glass-tab-bar";
-import { NodePanel } from "./components/NodePanel";
-import { QuizModal } from "./components/QuizModal";
-import { SearchModal } from "./components/SearchModal";
+
+const ComingSoonModal = lazy(() => import("./components/ComingSoonModal").then((m) => ({ default: m.ComingSoonModal })));
+const NodePanel = lazy(() => import("./components/NodePanel").then((m) => ({ default: m.NodePanel })));
+const QuizModal = lazy(() => import("./components/QuizModal").then((m) => ({ default: m.QuizModal })));
+const SearchModal = lazy(() => import("./components/SearchModal").then((m) => ({ default: m.SearchModal })));
 import {
   NODES,
   QUIZ,
@@ -1082,6 +1083,7 @@ export function App() {
                 {
                   id: "search",
                   label: "",
+                  ariaLabel: "Cari judul atau karakter",
                   title: "Cari cepat (/)",
                   icon: (
                     <span className="inline-flex items-center gap-1.5">
@@ -1093,6 +1095,7 @@ export function App() {
                 {
                   id: "share",
                   label: "",
+                  ariaLabel: "Bagikan tautan",
                   title: "Bagikan tautan",
                   icon: (
                     <span className="inline-flex items-center gap-1.5">
@@ -1464,20 +1467,22 @@ export function App() {
           <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
             <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
           </div>
-          <NodePanel
-            key={selected.id}
-            nodeId={selected.id}
-            isWatched={watched.has(selected.id)}
-            hideSpoiler={prefs.hideSpoiler}
-            hasPrev={hasPrevNode}
-            hasNext={hasNextNode}
-            onPrev={goPrevNode}
-            onNext={goNextNode}
-            onToggleWatched={() => toggleWatched(selected.id)}
-            onClose={() => setSelectedId(null)}
-            onJump={(id) => selectNode(id)}
-            onOpenComingSoon={openComingSoon}
-          />
+          <Suspense fallback={null}>
+            <NodePanel
+              key={selected.id}
+              nodeId={selected.id}
+              isWatched={watched.has(selected.id)}
+              hideSpoiler={prefs.hideSpoiler}
+              hasPrev={hasPrevNode}
+              hasNext={hasNextNode}
+              onPrev={goPrevNode}
+              onNext={goNextNode}
+              onToggleWatched={() => toggleWatched(selected.id)}
+              onClose={() => setSelectedId(null)}
+              onJump={(id) => selectNode(id)}
+              onOpenComingSoon={openComingSoon}
+            />
+          </Suspense>
         </LiquidGlass>
       )}
 
@@ -1487,10 +1492,19 @@ export function App() {
         }`}
       >
         <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 sm:px-5">
-          <p className="pointer-events-none min-w-0 truncate select-none rounded-full bg-black/45 px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/55 backdrop-blur-md">
-            <span className="sm:hidden">Fanmade · Non-Marvel Studios</span>
-            <span className="hidden sm:inline">Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios</span>
-          </p>
+          <LiquidGlass
+            asChild
+            appearance="dark"
+            material="clear"
+            refraction={24}
+            blur={0.5}
+            dispersion={0.28}
+          >
+            <p className="pointer-events-none min-w-0 truncate select-none rounded-full px-2.5 py-1 text-[10px] font-medium tracking-wide text-white/65">
+              <span className="sm:hidden">Fanmade · Non-Marvel Studios</span>
+              <span className="hidden sm:inline">Fanmade MCU Tracker · Tidak berafiliasi dengan Marvel Studios</span>
+            </p>
+          </LiquidGlass>
           <LiquidGlassButton
             type="button"
             appearance="dark"
@@ -1528,31 +1542,53 @@ export function App() {
             </span>
           </LiquidGlassButton>
         </div>
-        <div className="relative border-t border-white/[0.08] bg-[#04060ee0] backdrop-blur-xl">
+        <LiquidGlass
+          appearance="dark"
+          material="regular"
+          refraction={42}
+          bezel={32}
+          blur={0.6}
+          dispersion={0.35}
+          className="relative rounded-none border-x-0 border-b-0"
+        >
           {stripOpen && visibleNodes.length > 0 && (
             <>
-              <button
+              <LiquidGlassButton
                 type="button"
+                appearance="dark"
+                material="clear"
+                size="icon"
+                refraction={24}
+                blur={0.5}
+                dispersion={0.28}
+                interactive
                 aria-label="Geser poster ke kiri"
                 onClick={() => {
                   const nav = stripNavRef.current;
                   if (nav) nav.scrollBy({ left: -Math.max(260, nav.clientWidth * 0.65), behavior: "smooth" });
                 }}
-                className="cosmic-pill absolute left-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/85 transition hover:border-white/30 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:flex"
+                className="absolute left-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 text-white/85 hover:text-white focus-visible:ring-[var(--accent)] md:flex"
               >
                 <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              <button
+              </LiquidGlassButton>
+              <LiquidGlassButton
                 type="button"
+                appearance="dark"
+                material="clear"
+                size="icon"
+                refraction={24}
+                blur={0.5}
+                dispersion={0.28}
+                interactive
                 aria-label="Geser poster ke kanan"
                 onClick={() => {
                   const nav = stripNavRef.current;
                   if (nav) nav.scrollBy({ left: Math.max(260, nav.clientWidth * 0.65), behavior: "smooth" });
                 }}
-                className="cosmic-pill absolute right-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-white/85 transition hover:border-white/30 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:flex"
+                className="absolute right-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 text-white/85 hover:text-white focus-visible:ring-[var(--accent)] md:flex"
               >
                 <ChevronRight size={16} aria-hidden="true" />
-              </button>
+              </LiquidGlassButton>
             </>
           )}
           <nav
@@ -1667,48 +1703,54 @@ export function App() {
               })
             )}
           </nav>
-        </div>
+        </LiquidGlass>
       </div>
 
       {searchOpen && (
-        <SearchModal
-          watched={watched}
-          orderMode={prefs.orderMode}
-          onSelectNode={(id) => selectNode(id)}
-          onToggleWatched={(id) => {
-            toggleWatched(id);
-            const n = nodeById(id);
-            if (n) {
-              showToast(watched.has(id) ? `Batal tandai ${n.title}` : `Ditandai sudah ditonton: ${n.title}`);
-            }
-          }}
-          onClose={() => setSearchOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <SearchModal
+            watched={watched}
+            orderMode={prefs.orderMode}
+            onSelectNode={(id) => selectNode(id)}
+            onToggleWatched={(id) => {
+              toggleWatched(id);
+              const n = nodeById(id);
+              if (n) {
+                showToast(watched.has(id) ? `Batal tandai ${n.title}` : `Ditandai sudah ditonton: ${n.title}`);
+              }
+            }}
+            onClose={() => setSearchOpen(false)}
+          />
+        </Suspense>
       )}
 
       {comingSoonOpen && (
-        <ComingSoonModal onClose={() => setComingSoonOpen(false)} />
+        <Suspense fallback={null}>
+          <ComingSoonModal onClose={() => setComingSoonOpen(false)} />
+        </Suspense>
       )}
 
       {quizOpen && (
-        <QuizModal
-          best={quizState.best}
-          onClose={() => setQuizOpen(false)}
-          onFinish={(score, total) =>
-            setQuizState((prev) => ({
-              best: prev.best === null ? score : Math.max(prev.best, score),
-              total,
-            }))
-          }
-          onInspectNode={(id) => {
-            setQuizOpen(false);
-            selectNode(id);
-          }}
-          onOpenThreadRecap={(thread) => {
-            setQuizOpen(false);
-            openRecap(THREAD_TOUR_STEP[thread]);
-          }}
-        />
+        <Suspense fallback={null}>
+          <QuizModal
+            best={quizState.best}
+            onClose={() => setQuizOpen(false)}
+            onFinish={(score, total) =>
+              setQuizState((prev) => ({
+                best: prev.best === null ? score : Math.max(prev.best, score),
+                total,
+              }))
+            }
+            onInspectNode={(id) => {
+              setQuizOpen(false);
+              selectNode(id);
+            }}
+            onOpenThreadRecap={(thread) => {
+              setQuizOpen(false);
+              openRecap(THREAD_TOUR_STEP[thread]);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

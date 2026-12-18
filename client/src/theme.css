@@ -57,43 +57,6 @@ html, body {
 
 .font-display { font-family: var(--font-display); }
 
-.cosmic-glass {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(16, 20, 34, 0.56) 28%,
-    rgba(8, 10, 19, 0.72) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.06);
-  backdrop-filter: blur(14px) saturate(185%) brightness(1.06);
-  box-shadow:
-    0 22px 48px rgba(0, 0, 0, 0.56),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    inset 1px 0 0 rgba(255, 255, 255, 0.14),
-    inset -1px 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 0 24px rgba(255, 255, 255, 0.04);
-}
-
-.cosmic-pill {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.06) 45%,
-    rgba(10, 13, 24, 0.42) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
-  backdrop-filter: blur(12px) saturate(190%) brightness(1.08);
-  box-shadow:
-    0 10px 26px rgba(0, 0, 0, 0.44),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.1),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 14px rgba(255, 255, 255, 0.05);
-}
-
 .scroll-thin::-webkit-scrollbar { width: 5px; height: 5px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
 .scroll-thin::-webkit-scrollbar-track { background: transparent; }

@@ -9,6 +9,7 @@ export interface LiquidGlassTabItem {
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   title?: string;
+  ariaLabel?: string;
 }
 
 export interface LiquidGlassTabBarProps {
@@ -557,6 +558,7 @@ export function LiquidGlassTabBar({
         key={item.id}
         role={isActiveLayer ? undefined : "tab"}
         aria-selected={isActiveLayer ? undefined : item.id === activeId}
+        aria-label={isActiveLayer ? undefined : item.ariaLabel}
         title={item.title}
         className={`flex h-full min-w-0 items-center ${
           isVertical
@@ -713,23 +715,19 @@ export function LiquidGlassTabBar({
             style={
               isDark
                 ? {
-                    backdropFilter: nested ? undefined : "saturate(1.75) contrast(1.06) brightness(0.98)",
-                    WebkitBackdropFilter: nested ? undefined : "saturate(1.75) contrast(1.06) brightness(0.98)",
                     background:
                       "radial-gradient(ellipse at 50% 50%, rgba(10,14,24,0.14) 40%, rgba(255,255,255,0.09) 82%, rgba(255,255,255,0.2) 100%)",
                     boxShadow: [
                       "0 8px 22px rgba(0, 0, 0, 0.34)",
                       "0 0 0 0.5px rgba(255, 255, 255, 0.16)",
-                      "inset 0 1px 1px rgba(255, 255, 255, 0.52)",
-                      "inset 0 -0.5px 1px rgba(255, 255, 255, 0.24)",
-                      "inset 0.5px 0 1px rgba(255, 255, 255, 0.18)",
+                      "inset 0 1px 1px rgba(255, 255, 255, 0.46)",
+                      "inset 0 -0.5px 1px rgba(255, 255, 255, 0.22)",
+                      "inset 0.5px 0 1px rgba(255, 255, 255, 0.16)",
                       "inset -0.5px 0 1px rgba(255, 255, 255, 0.12)",
                       "inset 0 0 10px rgba(255, 255, 255, 0.06)",
                     ].join(", "),
                   }
                 : {
-                    backdropFilter: "saturate(1.75) contrast(1.05) brightness(1.04)",
-                    WebkitBackdropFilter: "saturate(1.75) contrast(1.05) brightness(1.04)",
                     background:
                       "radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.02) 45%, rgba(255,255,255,0.12) 86%, rgba(255,255,255,0.24) 100%)",
                     boxShadow: [
@@ -745,9 +743,10 @@ export function LiquidGlassTabBar({
             <div
               className="absolute inset-0 rounded-[inherit]"
               style={{
-                padding: "1.5px",
-                background:
-                  "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.28) 48%, rgba(255,255,255,0.82) 100%)",
+                padding: "1.25px",
+                background: isDark
+                  ? "linear-gradient(180deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 48%, rgba(255,255,255,0.24) 100%)"
+                  : "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.28) 48%, rgba(255,255,255,0.82) 100%)",
                 WebkitMask:
                   "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
                 WebkitMaskComposite: "xor",
@@ -756,12 +755,12 @@ export function LiquidGlassTabBar({
             />
 
             <div
-              className="absolute inset-0 rounded-[inherit] opacity-75"
+              className={`absolute inset-0 rounded-[inherit] ${isDark ? "opacity-45" : "opacity-75"}`}
               style={{
-                padding: "2px",
+                padding: "1.5px",
                 background: isVertical
-                  ? "linear-gradient(180deg, rgba(56,189,248,0.65) 0%, transparent 20%, transparent 80%, rgba(251,146,60,0.55) 100%)"
-                  : "linear-gradient(90deg, rgba(56,189,248,0.65) 0%, transparent 18%, transparent 82%, rgba(251,146,60,0.55) 100%)",
+                  ? "linear-gradient(180deg, rgba(56,189,248,0.5) 0%, transparent 20%, transparent 80%, rgba(251,146,60,0.42) 100%)"
+                  : "linear-gradient(90deg, rgba(56,189,248,0.5) 0%, transparent 18%, transparent 82%, rgba(251,146,60,0.42) 100%)",
                 WebkitMask:
                   "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
                 WebkitMaskComposite: "xor",

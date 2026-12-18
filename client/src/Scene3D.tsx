@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CHARACTERS, NODES, RELEASE_ORDER, canonOf, metaOf, type RecapNode, type ThreadId } from "./data";
@@ -519,6 +519,8 @@ export const Scene3D = memo(function Scene3D({
   onReady,
 }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const stateRef = useRef({ selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched, onOpenComingSoon, onReady });
   stateRef.current = { selectedId, watched, visibleIds, orderMode, activeThread, onSelect, onToggleWatched, onOpenComingSoon, onReady };
   const flyRef = useRef<((id: string | null) => void) | null>(null);
@@ -530,6 +532,7 @@ export const Scene3D = memo(function Scene3D({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
+    setContextLost(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const isMobileGpu = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
@@ -989,6 +992,7 @@ export const Scene3D = memo(function Scene3D({
 
     const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const texCache = new Map<string, THREE.Texture>();
+    const labelTexCache = new Map<string, THREE.CanvasTexture>();
     const loadTex = (keyName: string): THREE.Texture => {
       const cached = texCache.get(keyName);
       if (cached) return cached;
@@ -2004,6 +2008,10 @@ export const Scene3D = memo(function Scene3D({
       const initialWatched = stateRef.current.watched.has(node.id);
       const initialOrder = stateRef.current.orderMode;
       const label = makeLabel(node, initialWatched, initialOrder);
+      const initialLabelMap = (label.material as THREE.SpriteMaterial).map as THREE.CanvasTexture | null;
+      if (initialLabelMap) {
+        labelTexCache.set(`${node.id}|${initialWatched ? 1 : 0}|${initialOrder}`, initialLabelMap);
+      }
       if (initialWatched) {
         frameMat.color.set("#8fbc9f");
       }
@@ -2200,6 +2208,7 @@ export const Scene3D = memo(function Scene3D({
     let readySent = false;
     let paused = false;
     let prevCursor = "grab";
+    const MAX_LABEL_UPDATES_PER_FRAME = 4;
     const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
     const tick = () => {
@@ -2314,6 +2323,7 @@ export const Scene3D = memo(function Scene3D({
       const lerp8 = Math.min(1, dt * 8);
       const lerp7 = Math.min(1, dt * 7);
       const selConnected = sel !== null ? connectedTo.get(sel) : undefined;
+      let labelUpdatesThisFrame = 0;
 
       for (const g of groups) {
         const targetPos = isTimeline ? g.timelinePos : g.releasePos;
@@ -2352,13 +2362,24 @@ export const Scene3D = memo(function Scene3D({
         }
         const isWatched = wat.has(g.node.id);
         if (isWatched !== g.watchedRendered || ord !== g.orderRendered) {
+          if (isWatched !== g.watchedRendered) {
+            g.frameMat.color.set(isWatched ? "#8fbc9f" : g.defaultFrameColor);
+          }
+          const cacheKey = `${g.node.id}|${isWatched ? 1 : 0}|${ord}`;
+          let nextTex = labelTexCache.get(cacheKey);
+          if (!nextTex) {
+            if (labelUpdatesThisFrame >= MAX_LABEL_UPDATES_PER_FRAME) continue;
+            labelUpdatesThisFrame += 1;
+            nextTex = makeLabelTexture(g.node, isWatched, ord);
+            labelTexCache.set(cacheKey, nextTex);
+          }
           g.watchedRendered = isWatched;
           g.orderRendered = ord;
-          g.frameMat.color.set(isWatched ? "#8fbc9f" : g.defaultFrameColor);
           const labelMat = g.label.material as THREE.SpriteMaterial;
-          labelMat.map?.dispose();
-          labelMat.map = makeLabelTexture(g.node, isWatched, ord);
-          labelMat.needsUpdate = true;
+          if (labelMat.map !== nextTex) {
+            labelMat.map = nextTex;
+            labelMat.needsUpdate = true;
+          }
         }
       }
 
@@ -2393,13 +2414,31 @@ export const Scene3D = memo(function Scene3D({
         tick();
       }
     };
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      paused = true;
+      cancelAnimationFrame(raf);
+      setContextLost(true);
+    };
+    const onContextRestored = () => {
+      setContextLost(false);
+      if (!document.hidden && paused) {
+        paused = false;
+        clock.getDelta();
+        tick();
+      }
+    };
     document.addEventListener("visibilitychange", onVisibility);
+    renderer.domElement.addEventListener("webglcontextlost", onContextLost);
+    renderer.domElement.addEventListener("webglcontextrestored", onContextRestored);
     tick();
 
     return () => {
       paused = true;
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVisibility);
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored);
       ro.disconnect();
       controls.removeEventListener("start", onControlStart);
       renderer.domElement.removeEventListener("pointerdown", onDown);
@@ -2428,16 +2467,43 @@ export const Scene3D = memo(function Scene3D({
         else if (mat) disposeMat(mat);
       });
       texCache.forEach((tex) => {
-        if (!disposedTextures.has(tex)) tex.dispose();
+        if (!disposedTextures.has(tex)) {
+          disposedTextures.add(tex);
+          tex.dispose();
+        }
       });
       texCache.clear();
+      labelTexCache.forEach((tex) => {
+        if (!disposedTextures.has(tex)) {
+          disposedTextures.add(tex);
+          tex.dispose();
+        }
+      });
+      labelTexCache.clear();
       if (!disposedTextures.has(dot)) dot.dispose();
       if (!disposedTextures.has(cometTex)) cometTex.dispose();
       renderer.dispose();
-      mount.removeChild(renderer.domElement);
+      if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
       flyRef.current = null;
     };
-  }, []);
+  }, [reloadNonce]);
 
-  return <div ref={mountRef} className="absolute inset-0" aria-label="Peta semesta 3D recap Doomsday" role="img" />;
+  return (
+    <div ref={mountRef} className="absolute inset-0" aria-label="Peta semesta 3D recap Doomsday" role="img">
+      {contextLost && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-3 bg-[#020308]/95 px-6 text-center">
+          <p className="font-display text-sm font-bold text-white">
+            Konteks grafis 3D sempat terputus di perangkat kamu.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="font-display rounded-full bg-[var(--accent)] px-4 py-2 text-xs font-bold text-[var(--on-accent)] transition hover:brightness-110"
+          >
+            Muat Ulang Peta 3D
+          </button>
+        </div>
+      )}
+    </div>
+  );
 });
