@@ -93,9 +93,10 @@ const SLOT_X = (() => {
     slots.push({ ids, sides: sidesOf(ids), x: yearToX(EVENT_YEAR[id] ?? 2028) });
   }
   const gapBetween = (i: number) => {
-    const a = slots[i - 1]!.sides;
-    const b = slots[i]!.sides;
-    return a.some((s) => b.includes(s)) ? 5.15 : 3.45;
+    const prev = slots[i - 1]!;
+    const next = slots[i]!;
+    if (prev.ids.length > 1 || next.ids.length > 1) return 9.4;
+    return prev.sides.some((s) => next.sides.includes(s)) ? 5.15 : 3.45;
   };
   const firstX = slots[0]!.x;
   const targetLastX = slots[slots.length - 1]!.x;
