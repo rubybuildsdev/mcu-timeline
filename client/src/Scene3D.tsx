@@ -146,14 +146,14 @@ const BRANCH_DOT: Record<string, [number, number]> = {
   helstrom: [yearToX(2020), -13.5],
 };
 
-const CONCURRENT_PLACE: Record<string, { side: 1 | -1; offset: number }> = {
-  ironman2: { side: 1, offset: 6.1 },
-  hulk2008: { side: -1, offset: 6.1 },
-  thor1: { side: 1, offset: 14 },
-  civilwar: { side: 1, offset: 6.1 },
-  blackwidow: { side: -1, offset: 6.1 },
-  antwasp: { side: 1, offset: 6.1 },
-  infinitywar: { side: -1, offset: 6.1 },
+const CONCURRENT_PLACE: Record<string, { side: 1 | -1; offset: number; dx: number; rotation: number }> = {
+  ironman2: { side: 1, offset: 6.8, dx: -2.35, rotation: -0.27 },
+  hulk2008: { side: 1, offset: 6.8, dx: 0, rotation: 0 },
+  thor1: { side: 1, offset: 6.8, dx: 2.35, rotation: 0.27 },
+  civilwar: { side: 1, offset: 6.8, dx: -1.45, rotation: -0.18 },
+  blackwidow: { side: 1, offset: 6.8, dx: 1.45, rotation: 0.18 },
+  antwasp: { side: 1, offset: 6.8, dx: -1.45, rotation: -0.18 },
+  infinitywar: { side: 1, offset: 6.8, dx: 1.45, rotation: 0.18 },
 };
 export const concurrentGroupOf = (id: string) =>
   CONCURRENT_GROUPS.find((g) => g.ids.includes(id));
@@ -500,6 +500,9 @@ interface NodeGroup {
   node: RecapNode;
   group: THREE.Group;
   billboard: THREE.Group;
+  fan: THREE.Group;
+  fanX: number;
+  fanRotation: number;
   connectorGroup: THREE.Group;
   timelinePos: THREE.Vector3;
   releasePos: THREE.Vector3;
@@ -1902,24 +1905,29 @@ export const Scene3D = memo(function Scene3D({
         blending: THREE.AdditiveBlending,
         fog: false,
       });
+      const fanPlace = CONCURRENT_PLACE[node.id];
+      const fan = new THREE.Group();
+      fan.position.x = stateRef.current.orderMode === "timeline" ? (fanPlace?.dx ?? 0) : 0;
+      fan.rotation.z = stateRef.current.orderMode === "timeline" ? (fanPlace?.rotation ?? 0) : 0;
+      billboard.add(fan);
       const glow = new THREE.Sprite(glowMat);
       glow.scale.set(w * 1.9, h * 1.55, 1);
       glow.position.set(0, posterY, -0.28);
       glow.renderOrder = 2;
-      billboard.add(glow);
+      fan.add(glow);
 
       const frameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accent), transparent: true, opacity: 0.92 });
       const frame = new THREE.Mesh(getPlaneGeo(w + 0.24, h + 0.24), frameMat);
       frame.position.set(0, posterY, -0.03);
       frame.renderOrder = 5;
-      billboard.add(frame);
+      fan.add(frame);
 
       const posterMat = new THREE.MeshBasicMaterial({ map: loadTex(node.poster), transparent: true });
       const poster = new THREE.Mesh(getPlaneGeo(w, h), posterMat);
       poster.position.set(0, posterY, 0);
       poster.renderOrder = 6;
       poster.userData.nodeId = node.id;
-      billboard.add(poster);
+      fan.add(poster);
       pickables.push(poster);
 
       const mats: NodeGroup["mats"] = [
@@ -1951,7 +1959,7 @@ export const Scene3D = memo(function Scene3D({
             stemEnd + (stemStart - stemEnd) * 0.7,
             -0.2,
           ),
-          new THREE.Vector3(xOff * 0.35, stemStart + side * 0.32, -0.04),
+          new THREE.Vector3((fanPlace?.dx ?? 0) + xOff * 0.35, stemStart + side * 0.32, -0.04),
         ]);
       const connectorLayers: { r: number; opacity: number; core: number }[] = [
         { r: 0.22, opacity: 0.14, core: 0.15 },
@@ -1982,7 +1990,7 @@ export const Scene3D = memo(function Scene3D({
       splash.scale.set(2.5, 1.15, 1);
       splash.position.set(0, stemStart, 0.06);
       splash.renderOrder = 7;
-      billboard.add(splash);
+      fan.add(splash);
       mats.push({ mat: splashMat, base: 0.2 });
 
 
@@ -1998,7 +2006,8 @@ export const Scene3D = memo(function Scene3D({
       }
       const labelBase: [number, number] = big ? [5.0, 2.07] : [4.1, 1.69];
       label.scale.set(labelBase[0], labelBase[1], 1);
-      label.position.y = side * (big ? 5.5 : node.id === "ironman2" ? 3.9 : 4.85);
+      label.position.x = stateRef.current.orderMode === "timeline" ? (fanPlace ? fanPlace.dx * 1.25 : 0) : 0;
+      label.position.y = side * (big ? 5.5 : fanPlace ? 4.35 : 4.85);
       label.renderOrder = 9;
       billboard.add(label);
       mats.push({ mat: label.material as THREE.SpriteMaterial, base: 1 });
@@ -2009,6 +2018,9 @@ export const Scene3D = memo(function Scene3D({
         node,
         group,
         billboard,
+        fan,
+        fanX: fanPlace?.dx ?? 0,
+        fanRotation: fanPlace?.rotation ?? 0,
         connectorGroup,
         timelinePos,
         releasePos,
@@ -2336,6 +2348,12 @@ export const Scene3D = memo(function Scene3D({
           if (g.group.position.distanceToSquared(targetPos) <= 1e-5) g.group.position.copy(targetPos);
         }
         g.connectorGroup.visible = isTimeline;
+        const fanTargetX = isTimeline ? g.fanX : 0;
+        const fanTargetRotation = isTimeline ? g.fanRotation : 0;
+        g.fan.position.x += (fanTargetX - g.fan.position.x) * (reduced ? 1 : lerp6);
+        g.fan.rotation.z += (fanTargetRotation - g.fan.rotation.z) * (reduced ? 1 : lerp6);
+        const labelTargetX = isTimeline ? g.fanX * 1.25 : 0;
+        g.label.position.x += (labelTargetX - g.label.position.x) * (reduced ? 1 : lerp6);
         const isSel = g.node.id === sel;
         const filteredOut = !visIds.has(g.node.id);
         const threadDimmed = thread !== null && g.node.thread !== thread && g.node.kind !== "doomsday";
