@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CHARACTERS, NODES, RELEASE_ORDER, canonOf, metaOf, type RecapNode, type ThreadId } from "./data";
+import { NODES, RELEASE_ORDER, canonOf, metaOf, type RecapNode, type ThreadId } from "./data";
 import { IMG } from "./assets/index";
 
 interface Props {
@@ -1864,16 +1864,6 @@ export const Scene3D = memo(function Scene3D({
       }
       return g;
     };
-    const circleGeoCache = new Map<string, THREE.CircleGeometry>();
-    const getCircleGeo = (radius: number) => {
-      const key = radius.toFixed(3);
-      let g = circleGeoCache.get(key);
-      if (!g) {
-        g = new THREE.CircleGeometry(radius, 32);
-        circleGeoCache.set(key, g);
-      }
-      return g;
-    };
 
     const groups: NodeGroup[] = [];
     const pickables: THREE.Object3D[] = [];
@@ -1993,25 +1983,6 @@ export const Scene3D = memo(function Scene3D({
       billboard.add(splash);
       mats.push({ mat: splashMat, base: 0.2 });
 
-      node.characters.slice(0, 2).forEach((nc, ci) => {
-        const ch = CHARACTERS[nc.id];
-        if (!ch) return;
-        const r = big ? 0.62 : 0.54;
-        const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#f5f5f5"), transparent: true, opacity: 0.9 });
-        const ring = new THREE.Mesh(getCircleGeo(r + 0.04), ringMat);
-        const faceMat = new THREE.MeshBasicMaterial({ map: loadTex(ch.img), transparent: true });
-        const face = new THREE.Mesh(getCircleGeo(r), faceMat);
-        const ox = ci === 0 ? -w / 2 + 0.52 : w / 2 - 0.52;
-        const oy = posterY + (ci === 0 ? h / 2 - 0.52 : -h / 2 + 0.52);
-        ring.position.set(ox, oy, 0.06);
-        ring.renderOrder = 7;
-        face.position.set(ox, oy, 0.09);
-        face.renderOrder = 8;
-        face.userData.nodeId = node.id;
-        billboard.add(ring, face);
-        pickables.push(face);
-        mats.push({ mat: ringMat, base: 0.9 }, { mat: faceMat, base: 1 });
-      });
 
       const initialWatched = stateRef.current.watched.has(node.id);
       const initialOrder = stateRef.current.orderMode;
