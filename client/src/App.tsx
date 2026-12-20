@@ -20,9 +20,7 @@ import {
   Search,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   X,
-  Zap,
 } from "lucide-react";
 import { Scene3D } from "./Scene3D";
 import { LiquidGlass, LiquidGlassButton } from "./components/ui/apple-tahoe-liquid-glass-button";
@@ -49,14 +47,13 @@ import {
 import { IMG } from "./assets/index";
 
 type OrderMode = "timeline" | "release";
+type PriorityFilter = "all" | "core-supporting" | "core";
 
 interface PrefsState {
   orderMode: OrderMode;
-  hideSupporting: boolean;
-  hideOptional: boolean;
+  priorityFilter: PriorityFilter;
   hideWatched: boolean;
   moviesOnly: boolean;
-  fastTrack: boolean;
   hideSpoiler: boolean;
 }
 
@@ -78,11 +75,9 @@ const STORAGE_WELCOME = "mcu_tracker_welcome_v1";
 
 const DEFAULT_PREFS: PrefsState = {
   orderMode: "timeline",
-  hideSupporting: false,
-  hideOptional: false,
+  priorityFilter: "all",
   hideWatched: false,
   moviesOnly: false,
-  fastTrack: false,
   hideSpoiler: false,
 };
 
@@ -141,14 +136,34 @@ export function App() {
   });
   const [prefs, setPrefs] = useState<PrefsState>(() => {
     const saved = readJson<
-      Partial<PrefsState> & { showingSupporting?: boolean; showingOptional?: boolean }
+      Partial<PrefsState> & {
+        showingSupporting?: boolean;
+        showingOptional?: boolean;
+        hideSupporting?: boolean;
+        hideOptional?: boolean;
+        fastTrack?: boolean;
+      }
     >(STORAGE_PREFS, {});
-    const { showingSupporting, showingOptional, ...currentSaved } = saved;
+    const {
+      showingSupporting,
+      showingOptional,
+      hideSupporting,
+      hideOptional,
+      fastTrack,
+      ...currentSaved
+    } = saved;
+    const legacyHideSupporting = hideSupporting ?? showingSupporting === false;
+    const legacyHideOptional = hideOptional ?? showingOptional === false;
+    const migratedPriority: PriorityFilter =
+      fastTrack || legacyHideSupporting
+        ? "core"
+        : legacyHideOptional
+          ? "core-supporting"
+          : "all";
     return {
       ...DEFAULT_PREFS,
       ...currentSaved,
-      hideSupporting: saved.hideSupporting ?? showingSupporting === false,
-      hideOptional: saved.hideOptional ?? showingOptional === false,
+      priorityFilter: saved.priorityFilter ?? migratedPriority,
       orderMode: initialUrl.mode ?? saved.orderMode ?? DEFAULT_PREFS.orderMode,
     };
   });
@@ -345,22 +360,14 @@ export function App() {
   const scopeNodes = useMemo(() => {
     return orderedNodes.filter((n) => {
       const m = metaOf(n.id);
-      if (prefs.fastTrack && !m.fastTrack) return false;
       const priority = priorityOf(n.id);
-      if (prefs.hideSupporting && priority === "supporting") return false;
-      if (prefs.hideOptional && priority === "optional") return false;
+      if (prefs.priorityFilter === "core" && priority !== "core") return false;
+      if (prefs.priorityFilter === "core-supporting" && priority === "optional") return false;
       if (prefs.moviesOnly && m.mediaType !== "movie") return false;
       if (activeThread !== null && n.thread !== activeThread && n.kind !== "doomsday") return false;
       return true;
     });
-  }, [
-    orderedNodes,
-    prefs.fastTrack,
-    prefs.hideSupporting,
-    prefs.hideOptional,
-    prefs.moviesOnly,
-    activeThread,
-  ]);
+  }, [orderedNodes, prefs.priorityFilter, prefs.moviesOnly, activeThread]);
 
   const visibleNodes = useMemo(() => {
     if (!prefs.hideWatched) return scopeNodes;
@@ -388,15 +395,13 @@ export function App() {
   }, [activeThread, watched]);
 
   const activeFilterCount =
-    (prefs.hideSupporting ? 1 : 0) +
-    (prefs.hideOptional ? 1 : 0) +
+    (prefs.priorityFilter !== "all" ? 1 : 0) +
     (prefs.hideWatched ? 1 : 0) +
     (prefs.moviesOnly ? 1 : 0) +
-    (prefs.fastTrack ? 1 : 0) +
     (prefs.hideSpoiler ? 1 : 0) +
     (activeThread !== null ? 1 : 0);
 
-  const togglePref = (key: keyof Omit<PrefsState, "orderMode">) => {
+  const togglePref = (key: "hideWatched" | "moviesOnly" | "hideSpoiler") => {
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
@@ -946,21 +951,31 @@ export function App() {
                       <p className="font-display px-2.5 pb-1.5 pt-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--dim)]">
                         Opsi Tracker
                       </p>
+                      <div className="px-2.5 pb-2">
+                        <p className="pb-1.5 text-[11px] font-semibold text-white/80">Prioritas</p>
+                        <LiquidGlassTabBar
+                          ariaLabel="Filter prioritas tontonan"
+                          appearance="dark"
+                          orientation="vertical"
+                          layout="inline"
+                          size="sm"
+                          fullWidth
+                          nested
+                          value={prefs.priorityFilter}
+                          onChange={(id) =>
+                            setPrefs((prev) => ({
+                              ...prev,
+                              priorityFilter: id as PriorityFilter,
+                            }))
+                          }
+                          items={[
+                            { id: "all", label: "Semua judul", badge: "78" },
+                            { id: "core-supporting", label: "Inti + pendukung", badge: "67" },
+                            { id: "core", label: "Jalur inti saja", badge: "45" },
+                          ]}
+                        />
+                      </div>
                       <div className="space-y-1">
-                        <FilterToggleRow
-                          icon={<Sparkles size={13} aria-hidden="true" />}
-                          label="Hide supporting"
-                          desc="Sembunyikan judul pendukung"
-                          checked={prefs.hideSupporting}
-                          onToggle={() => togglePref("hideSupporting")}
-                        />
-                        <FilterToggleRow
-                          icon={<Sparkles size={13} aria-hidden="true" />}
-                          label="Hide optional"
-                          desc="Sembunyikan kanon longgar, non-MCU & cabang terpisah"
-                          checked={prefs.hideOptional}
-                          onToggle={() => togglePref("hideOptional")}
-                        />
                         <FilterToggleRow
                           icon={<EyeOff size={13} aria-hidden="true" />}
                           label="Hide watched"
@@ -974,13 +989,6 @@ export function App() {
                           desc="Hanya tampilkan film layar lebar"
                           checked={prefs.moviesOnly}
                           onToggle={() => togglePref("moviesOnly")}
-                        />
-                        <FilterToggleRow
-                          icon={<Zap size={13} aria-hidden="true" />}
-                          label="Fast track"
-                          desc="25 judul inti menuju Doomsday"
-                          checked={prefs.fastTrack}
-                          onToggle={() => togglePref("fastTrack")}
                         />
                         <FilterToggleRow
                           icon={
@@ -1171,8 +1179,8 @@ export function App() {
           </h1>
           <p className="mt-2 text-[13px] leading-relaxed text-[var(--dim)]">
             Centang film atau serial yang sudah kamu tonton lewat panel detail poster atau checkbox di strip bawah. Pindah bebas antara <strong className="text-white/90">Timeline</strong> dan{" "}
-            <strong className="text-white/90">Rilis</strong>, atau aktifkan{" "}
-            <strong className="text-white/90">Fast Track</strong> dan{" "}
+            <strong className="text-white/90">Rilis</strong>, atau atur{" "}
+            <strong className="text-white/90">Prioritas</strong> dan{" "}
             <strong className="text-white/90">Hide Spoiler</strong> lewat tombol Filter.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
