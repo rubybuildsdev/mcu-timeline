@@ -52,8 +52,8 @@ type OrderMode = "timeline" | "release";
 
 interface PrefsState {
   orderMode: OrderMode;
-  showingSupporting: boolean;
-  showingOptional: boolean;
+  hideSupporting: boolean;
+  hideOptional: boolean;
   hideWatched: boolean;
   moviesOnly: boolean;
   fastTrack: boolean;
@@ -78,8 +78,8 @@ const STORAGE_WELCOME = "mcu_tracker_welcome_v1";
 
 const DEFAULT_PREFS: PrefsState = {
   orderMode: "timeline",
-  showingSupporting: true,
-  showingOptional: true,
+  hideSupporting: false,
+  hideOptional: false,
   hideWatched: false,
   moviesOnly: false,
   fastTrack: false,
@@ -140,10 +140,15 @@ export function App() {
     return new Set(Array.isArray(list) ? list : []);
   });
   const [prefs, setPrefs] = useState<PrefsState>(() => {
-    const saved = readJson<Partial<PrefsState>>(STORAGE_PREFS, {});
+    const saved = readJson<
+      Partial<PrefsState> & { showingSupporting?: boolean; showingOptional?: boolean }
+    >(STORAGE_PREFS, {});
+    const { showingSupporting, showingOptional, ...currentSaved } = saved;
     return {
       ...DEFAULT_PREFS,
-      ...saved,
+      ...currentSaved,
+      hideSupporting: saved.hideSupporting ?? showingSupporting === false,
+      hideOptional: saved.hideOptional ?? showingOptional === false,
       orderMode: initialUrl.mode ?? saved.orderMode ?? DEFAULT_PREFS.orderMode,
     };
   });
@@ -342,8 +347,8 @@ export function App() {
       const m = metaOf(n.id);
       if (prefs.fastTrack && !m.fastTrack) return false;
       const priority = priorityOf(n.id);
-      if (!prefs.showingSupporting && priority === "supporting") return false;
-      if (!prefs.showingOptional && priority === "optional") return false;
+      if (prefs.hideSupporting && priority === "supporting") return false;
+      if (prefs.hideOptional && priority === "optional") return false;
       if (prefs.moviesOnly && m.mediaType !== "movie") return false;
       if (activeThread !== null && n.thread !== activeThread && n.kind !== "doomsday") return false;
       return true;
@@ -351,8 +356,8 @@ export function App() {
   }, [
     orderedNodes,
     prefs.fastTrack,
-    prefs.showingSupporting,
-    prefs.showingOptional,
+    prefs.hideSupporting,
+    prefs.hideOptional,
     prefs.moviesOnly,
     activeThread,
   ]);
@@ -383,8 +388,8 @@ export function App() {
   }, [activeThread, watched]);
 
   const activeFilterCount =
-    (!prefs.showingSupporting ? 1 : 0) +
-    (!prefs.showingOptional ? 1 : 0) +
+    (prefs.hideSupporting ? 1 : 0) +
+    (prefs.hideOptional ? 1 : 0) +
     (prefs.hideWatched ? 1 : 0) +
     (prefs.moviesOnly ? 1 : 0) +
     (prefs.fastTrack ? 1 : 0) +
@@ -944,17 +949,17 @@ export function App() {
                       <div className="space-y-1">
                         <FilterToggleRow
                           icon={<Sparkles size={13} aria-hidden="true" />}
-                          label="Showing supporting"
-                          desc="Pendukung: kanon MCU & semesta lain relevan"
-                          checked={prefs.showingSupporting}
-                          onToggle={() => togglePref("showingSupporting")}
+                          label="Hide supporting"
+                          desc="Sembunyikan judul pendukung"
+                          checked={prefs.hideSupporting}
+                          onToggle={() => togglePref("hideSupporting")}
                         />
                         <FilterToggleRow
                           icon={<Sparkles size={13} aria-hidden="true" />}
-                          label="Showing optional"
-                          desc="Opsional: kanon longgar, non-MCU & cabang terpisah"
-                          checked={prefs.showingOptional}
-                          onToggle={() => togglePref("showingOptional")}
+                          label="Hide optional"
+                          desc="Sembunyikan kanon longgar, non-MCU & cabang terpisah"
+                          checked={prefs.hideOptional}
+                          onToggle={() => togglePref("hideOptional")}
                         />
                         <FilterToggleRow
                           icon={<EyeOff size={13} aria-hidden="true" />}
