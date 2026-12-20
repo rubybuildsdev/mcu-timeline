@@ -502,7 +502,7 @@ NODES.push(
     ],
   },
   {
-    id: "deadpool-trilogy", title: "Deadpool · Logan · Deadpool 2", year: "Bumi-10005 · 2016–2029", kind: "missed", thread: "semesta", poster: "poster-logan",
+    id: "deadpool-trilogy", title: "Deadpool · Logan · Deadpool 2", year: "Bumi-10005 · 2016–2029", kind: "missed", thread: "semesta", poster: "poster-deadpool1",
     subPosters: [
       { img: "poster-deadpool1", label: "Deadpool (2016)" },
       { img: "poster-logan", label: "Logan (2017)" },
