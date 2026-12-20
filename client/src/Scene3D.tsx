@@ -147,13 +147,13 @@ const BRANCH_DOT: Record<string, [number, number]> = {
 };
 
 const CONCURRENT_PLACE: Record<string, { side: 1 | -1; offset: number; dx: number; rotation: number }> = {
-  ironman2: { side: 1, offset: 6.8, dx: -2.35, rotation: -0.27 },
+  ironman2: { side: 1, offset: 6.8, dx: -4.45, rotation: -0.22 },
   hulk2008: { side: 1, offset: 6.8, dx: 0, rotation: 0 },
-  thor1: { side: 1, offset: 6.8, dx: 2.35, rotation: 0.27 },
-  civilwar: { side: 1, offset: 6.8, dx: -1.45, rotation: -0.18 },
-  blackwidow: { side: 1, offset: 6.8, dx: 1.45, rotation: 0.18 },
-  antwasp: { side: 1, offset: 6.8, dx: -1.45, rotation: -0.18 },
-  infinitywar: { side: 1, offset: 6.8, dx: 1.45, rotation: 0.18 },
+  thor1: { side: 1, offset: 6.8, dx: 4.45, rotation: 0.22 },
+  civilwar: { side: 1, offset: 6.8, dx: -2.65, rotation: -0.16 },
+  blackwidow: { side: 1, offset: 6.8, dx: 2.65, rotation: 0.16 },
+  antwasp: { side: 1, offset: 6.8, dx: -2.65, rotation: -0.16 },
+  infinitywar: { side: 1, offset: 6.8, dx: 2.65, rotation: 0.16 },
 };
 export const concurrentGroupOf = (id: string) =>
   CONCURRENT_GROUPS.find((g) => g.ids.includes(id));
@@ -2006,7 +2006,7 @@ export const Scene3D = memo(function Scene3D({
       }
       const labelBase: [number, number] = big ? [5.0, 2.07] : [4.1, 1.69];
       label.scale.set(labelBase[0], labelBase[1], 1);
-      label.position.x = stateRef.current.orderMode === "timeline" ? (fanPlace ? fanPlace.dx * 1.25 : 0) : 0;
+      label.position.x = stateRef.current.orderMode === "timeline" ? (fanPlace ? fanPlace.dx * 1.02 : 0) : 0;
       label.position.y = side * (big ? 5.5 : fanPlace ? 4.35 : 4.85);
       label.renderOrder = 9;
       billboard.add(label);
@@ -2352,7 +2352,7 @@ export const Scene3D = memo(function Scene3D({
         const fanTargetRotation = isTimeline ? g.fanRotation : 0;
         g.fan.position.x += (fanTargetX - g.fan.position.x) * (reduced ? 1 : lerp6);
         g.fan.rotation.z += (fanTargetRotation - g.fan.rotation.z) * (reduced ? 1 : lerp6);
-        const labelTargetX = isTimeline ? g.fanX * 1.25 : 0;
+        const labelTargetX = isTimeline ? g.fanX * 1.02 : 0;
         g.label.position.x += (labelTargetX - g.label.position.x) * (reduced ? 1 : lerp6);
         const isSel = g.node.id === sel;
         const filteredOut = !visIds.has(g.node.id);
