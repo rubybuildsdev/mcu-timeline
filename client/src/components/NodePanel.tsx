@@ -58,8 +58,9 @@ const LOGIC_NOTE: Record<string, string> = {
     "Ranting kecil yang muncul dari poster ini mewakili cabang-cabang episode What If...?. Setiap pilihan berbeda melahirkan semesta alternatif sendiri yang diamati Watcher dari luar waktu.",
   zombies:
     "Branch Zombies bercabang keluar dari era Infinity War dan mengalir terus ke kanan sebagai semesta alternatif gelap, tidak menyatu kembali ke Sacred Timeline.",
-  raimi:
-    "Branch Spider-Man Tobey di atas dan Andrew di bawah mengalir terpisah sebagai semesta sendiri. Jembatan emas tipis di titik No Way Home menandai momen singkat saat mantra Doctor Strange menarik mereka ke MCU.",
+  spiderman1: "Branch Spider-Man Tobey mengalir terpisah di atas Sacred Timeline sebagai semesta sendiri.",
+  spiderman2: "Branch Spider-Man Tobey tetap terpisah dari MCU sampai mantra Doctor Strange menarik Peter ke No Way Home.",
+  spiderman3: "Akhir trilogi Tobey. Jembatan emas tipis di titik No Way Home menandai penyeberangannya ke MCU.",
   yfnspidey:
     "Branch Friendly Neighborhood bercabang dari era Homecoming dan mengalir terbuka ke kanan sebagai semesta animasi mandiri dengan mentor Norman Osborn.",
   dpw: "Jembatan emas tipis dari branch Fox turun ke titik ini untuk menandai penyeberangan resmi Wade dan Wolverine ke semesta utama tanpa melebur kedua timeline menjadi satu.",

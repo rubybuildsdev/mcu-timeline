@@ -125,7 +125,9 @@ function readInitialUrlState(): { nodeId: string | null; mode: OrderMode | null 
         ? "x2"
         : rawNode === "deadpool-trilogy"
           ? "deadpool1"
-          : rawNode;
+          : rawNode === "raimi"
+            ? "spiderman1"
+            : rawNode;
     const nodeId = migratedNode && nodeById(migratedNode) ? migratedNode : null;
     const mode = rawMode === "release" || rawMode === "timeline" ? rawMode : null;
     return { nodeId, mode };
@@ -144,6 +146,11 @@ export function App() {
       migrated.add("x2");
       migrated.add("x3");
       migrated.add("dofp");
+    }
+    if (migrated.delete("raimi")) {
+      migrated.add("spiderman1");
+      migrated.add("spiderman2");
+      migrated.add("spiderman3");
     }
     if (migrated.delete("deadpool-trilogy")) {
       migrated.add("deadpool1");
@@ -992,8 +999,8 @@ export function App() {
                             }))
                           }
                           items={[
-                            { id: "all", label: "Semua judul", badge: "82" },
-                            { id: "core-supporting", label: "Inti + pendukung", badge: "71" },
+                            { id: "all", label: "Semua judul", badge: "84" },
+                            { id: "core-supporting", label: "Inti + pendukung", badge: "73" },
                             { id: "core", label: "Jalur inti saja", badge: "45" },
                           ]}
                         />

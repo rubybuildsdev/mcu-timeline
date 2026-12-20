@@ -137,7 +137,9 @@ const BRANCH_DOT: Record<string, [number, number]> = {
   deadpool1: [-90, 20.6],
   deadpool2: [-78, 20.6],
   logan: [-66, 20.6],
-  raimi: [mainX("nowayhome"), 14.5],
+  spiderman1: [mainX("nowayhome") - 12, 14.5],
+  spiderman2: [mainX("nowayhome"), 14.5],
+  spiderman3: [mainX("nowayhome") + 12, 14.5],
   yfnspidey: [mainX("homecoming"), -14],
   zombies: [mainX("infinitywar"), -17.5],
   ff: [126, -20.6],
@@ -235,7 +237,7 @@ const SHORT_LABEL: Record<string, string> = {
   holiday: "Holiday Special", secretinvasion: "Secret Invasion", echo: "Echo",
   yfnspidey: "Friendly Neighborhood", bornagain: "Born Again", ironheart: "Ironheart",
   eyeswakanda: "Eyes of Wakanda", zombies: "Marvel Zombies", wonderman: "Wonder Man",
-  punisherkill: "Punisher: One Last Kill", groot: "I Am Groot", raimi: "Spider-Man Raimi",
+  punisherkill: "Punisher: One Last Kill", groot: "I Am Groot", spiderman1: "Spider-Man (2002)", spiderman2: "Spider-Man 2", spiderman3: "Spider-Man 3",
   xmen97: "X-Men '97", agentcarter: "Agent Carter", agentsofshield: "Agents of S.H.I.E.L.D.",
   daredevil: "Daredevil", jessicajones: "Jessica Jones", lukecage: "Luke Cage",
   ironfist: "Iron Fist", defenders: "The Defenders", punisher: "The Punisher",
@@ -1764,7 +1766,7 @@ export const Scene3D = memo(function Scene3D({
       );
     };
     const foxDot = dotPosition("dofp");
-    const raimiDot = dotPosition("raimi");
+    const raimiDot = dotPosition("spiderman2");
     const zombiesDot = dotPosition("zombies");
     const yfnDot = dotPosition("yfnspidey");
     const ffDot = dotPosition("ff");
@@ -1879,7 +1881,7 @@ export const Scene3D = memo(function Scene3D({
       const h = w * 1.5;
       const posterY = 0;
       const side = nodeSide(node.id);
-      const isFox = ["xmen2000", "x2", "x3", "dofp", "deadpool1", "deadpool2", "logan", "raimi", "xmen97", "yfnspidey", "zombies"].includes(node.id);
+      const isFox = ["xmen2000", "x2", "x3", "dofp", "deadpool1", "deadpool2", "logan", "spiderman1", "spiderman2", "spiderman3", "xmen97", "yfnspidey", "zombies"].includes(node.id);
       const isOutside = isOutsideTime(node.id);
       const accent =
         node.kind === "anchor" ? "#8fbc9f" : node.kind === "doomsday" ? "#e0e7ff" : "#b3bdf0";

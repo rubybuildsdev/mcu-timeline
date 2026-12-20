@@ -128,6 +128,8 @@ import poster_punisherkill from "./poster-punisherkill.webp";
 import poster_quantumania from "./poster-quantumania.webp";
 import poster_ragnarok from "./poster-ragnarok.webp";
 import poster_raimi from "./poster-raimi.webp";
+import poster_spiderman2 from "./poster-spiderman2";
+import poster_spiderman3 from "./poster-spiderman3";
 import poster_secretinvasion from "./poster-secretinvasion.webp";
 import poster_shangchi from "./poster-shangchi.webp";
 import poster_shehulk from "./poster-shehulk.webp";
@@ -309,6 +311,8 @@ export const IMG: Record<string, string> = {
   "poster-quantumania": poster_quantumania,
   "poster-ragnarok": poster_ragnarok,
   "poster-raimi": poster_raimi,
+  "poster-spiderman2": poster_spiderman2,
+  "poster-spiderman3": poster_spiderman3,
   "poster-secretinvasion": poster_secretinvasion,
   "poster-shangchi": poster_shangchi,
   "poster-shehulk": poster_shehulk,
