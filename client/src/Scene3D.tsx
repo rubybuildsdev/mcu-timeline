@@ -147,13 +147,13 @@ const BRANCH_DOT: Record<string, [number, number]> = {
 };
 
 const CONCURRENT_PLACE: Record<string, { side: 1 | -1; offset: number; dx: number; rotation: number; z: number }> = {
-  ironman2: { side: 1, offset: 6.8, dx: -4.45, rotation: -0.22, z: 0.08 },
-  hulk2008: { side: 1, offset: 6.8, dx: 0, rotation: 0, z: 0.24 },
-  thor1: { side: 1, offset: 6.8, dx: 4.45, rotation: 0.22, z: 0.08 },
-  civilwar: { side: 1, offset: 6.8, dx: -2.65, rotation: -0.16, z: 0.08 },
-  blackwidow: { side: 1, offset: 6.8, dx: 2.65, rotation: 0.16, z: 0.2 },
-  antwasp: { side: 1, offset: 6.8, dx: -2.65, rotation: -0.16, z: 0.08 },
-  infinitywar: { side: 1, offset: 6.8, dx: 2.65, rotation: 0.16, z: 0.2 },
+  ironman2: { side: -1, offset: 5.9, dx: -3.35, rotation: 0.18, z: 0.08 },
+  hulk2008: { side: -1, offset: 10.4, dx: 0, rotation: 0, z: 0.24 },
+  thor1: { side: -1, offset: 5.9, dx: 3.35, rotation: -0.18, z: 0.08 },
+  civilwar: { side: -1, offset: 6.8, dx: -2.65, rotation: 0.16, z: 0.08 },
+  blackwidow: { side: -1, offset: 6.8, dx: 2.65, rotation: -0.16, z: 0.2 },
+  antwasp: { side: -1, offset: 6.8, dx: -2.65, rotation: 0.16, z: 0.08 },
+  infinitywar: { side: -1, offset: 6.8, dx: 2.65, rotation: -0.16, z: 0.2 },
 };
 export const concurrentGroupOf = (id: string) =>
   CONCURRENT_GROUPS.find((g) => g.ids.includes(id));
