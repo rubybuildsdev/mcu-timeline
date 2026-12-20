@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Brain, Compass, Play, Trophy, X } from "lucide-react";
 import { QUIZ, THREADS, nodeById, type ThreadId } from "../data";
 import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
+import { BottomSheetHandle } from "./BottomSheetHandle";
 
 export function QuizModal({
   best,
@@ -83,12 +84,11 @@ export function QuizModal({
         bezel={44}
         blur={0.6}
         dispersion={0.42}
+        data-bottom-sheet
         className="rise-in scroll-thin flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-w-[32rem] md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
-          <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-        </div>
+        <BottomSheetHandle onClose={onClose} label="Geser ke bawah untuk menutup kuis" />
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 md:px-6 md:pt-5">
           <p className="font-display flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">
             <Brain size={15} aria-hidden="true" /> Kuis cek paham

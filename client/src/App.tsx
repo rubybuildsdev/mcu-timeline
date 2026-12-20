@@ -30,6 +30,7 @@ const ComingSoonModal = lazy(() => import("./components/ComingSoonModal").then((
 const NodePanel = lazy(() => import("./components/NodePanel").then((m) => ({ default: m.NodePanel })));
 const QuizModal = lazy(() => import("./components/QuizModal").then((m) => ({ default: m.QuizModal })));
 import { SearchModal } from "./components/SearchModal";
+import { BottomSheetHandle } from "./components/BottomSheetHandle";
 import {
   NODES,
   QUIZ,
@@ -932,9 +933,14 @@ export function App() {
                   blur={0.6}
                   dispersion={0.42}
                   aria-label="Filter tontonan dan benang"
+                  data-bottom-sheet
                   className="rise-in scroll-thin overflow-y-auto max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:mt-0 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-0 md:top-full md:z-40 md:mt-2 md:max-h-[min(26rem,calc(100dvh-7rem))] md:w-[35rem] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:p-4"
                 >
-                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
+                  <BottomSheetHandle
+                    onClose={() => setOpenDropdown(null)}
+                    label="Geser ke bawah untuk menutup filter"
+                    className="-mt-2 mb-1"
+                  />
                   <div className="mb-2 flex items-center justify-between md:hidden">
                     <p className="font-display text-sm font-extrabold text-white">Filter &amp; Tampilan</p>
                     <button
@@ -1303,9 +1309,14 @@ export function App() {
           blur={0.6}
           dispersion={0.4}
           aria-label="Recap terpandu"
+          data-bottom-sheet
           className={`rise-in scroll-thin transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[54dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:z-30 ${bottomOffset} md:left-5 md:w-[28rem] md:rounded-2xl md:p-5`}
         >
-          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
+          <BottomSheetHandle
+            onClose={() => endTour(false)}
+            label="Geser ke bawah untuk menutup recap terpandu"
+            className="-mt-2 mb-0.5"
+          />
           <div className="flex items-center justify-between gap-2">
             <p className="font-display text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">
               Recap terpandu · {tourStep + 1}/{TOUR.length}
@@ -1419,11 +1430,16 @@ export function App() {
           blur={0.6}
           dispersion={0.4}
           aria-label="Legenda logika benang timeline"
+          data-bottom-sheet
           className={`rise-in scroll-thin overflow-y-auto transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[72dvh] max-md:w-full max-md:rounded-b-none max-md:rounded-t-3xl max-md:p-4 max-md:pb-safe md:absolute md:left-5 md:z-30 md:max-h-[calc(100dvh-10rem)] md:w-[25rem] md:rounded-2xl md:p-5 ${
             tourStep !== null ? "md:top-[4.5rem]" : bottomOffset
           }`}
         >
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 md:hidden" aria-hidden="true" />
+          <BottomSheetHandle
+            onClose={() => setLegendOpen(false)}
+            label="Geser ke bawah untuk menutup legenda"
+            className="-mt-2 mb-1"
+          />
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-white/95">
               Cara membaca benang timeline
@@ -1495,11 +1511,13 @@ export function App() {
           blur={0.6}
           dispersion={0.42}
           aria-label={`Detail ${selected.title}`}
+          data-bottom-sheet
           className={`panel-in scroll-thin flex flex-col overflow-hidden transition-[bottom] duration-300 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:max-h-[74dvh] max-md:rounded-b-none max-md:rounded-t-3xl md:absolute md:inset-x-auto md:right-5 md:top-[4.5rem] ${bottomOffset} md:z-30 md:w-[26.5rem] md:rounded-2xl ${tourStep !== null ? "max-md:hidden" : ""}`}
         >
-          <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
-            <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-          </div>
+          <BottomSheetHandle
+            onClose={() => setSelectedId(null)}
+            label="Geser ke bawah untuk menutup detail"
+          />
           <Suspense fallback={null}>
             <NodePanel
               key={selected.id}

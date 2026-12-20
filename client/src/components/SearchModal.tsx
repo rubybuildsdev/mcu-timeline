@@ -3,6 +3,7 @@ import { Check, ChevronRight, Compass, Search, X, Zap } from "lucide-react";
 import { CHARACTERS, NODES, metaOf, threadById } from "../data";
 import { IMG } from "../assets/index";
 import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
+import { BottomSheetHandle } from "./BottomSheetHandle";
 
 interface SearchHit {
   nodeId: string;
@@ -112,12 +113,11 @@ export function SearchModal({
         bezel={44}
         blur={0.6}
         dispersion={0.42}
+        data-bottom-sheet
         className="rise-in flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-h-[75dvh] md:max-w-lg md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
-          <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-        </div>
+        <BottomSheetHandle onClose={onClose} label="Geser ke bawah untuk menutup pencarian" />
         <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.08] px-4 py-3">
           <Search size={16} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
           <input

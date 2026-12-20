@@ -2,6 +2,7 @@ import { Sparkles, X } from "lucide-react";
 import { IMG } from "../assets/index";
 import { COMING_SOON, type ComingSoonItem } from "../data";
 import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
+import { BottomSheetHandle } from "./BottomSheetHandle";
 
 const COMING_SOON_POSTER: Record<string, string> = {
   secretwars: "poster-secretwars",
@@ -64,12 +65,11 @@ export function ComingSoonModal({ onClose }: { onClose: () => void }) {
         bezel={44}
         blur={0.6}
         dispersion={0.42}
+        data-bottom-sheet
         className="rise-in scroll-thin flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-b-none rounded-t-3xl md:max-h-[84dvh] md:max-w-xl md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 pt-2.5 md:hidden" aria-hidden="true">
-          <div className="mx-auto h-1 w-10 rounded-full bg-white/20" />
-        </div>
+        <BottomSheetHandle onClose={onClose} label="Geser ke bawah untuk menutup jadwal" />
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] p-4 pb-3 md:p-5">
           <div>
             <p className="font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--gold)]">
