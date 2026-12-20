@@ -419,7 +419,6 @@ export const NODES: RecapNode[] = [
       { id: "scott", note: "Scott Lang bersama putrinya Cassie yang akhirnya menghentikan rencana kabur Kang." },
     ],
     terms: [
-      { term: "Quantum Realm", plain: "Dunia subatomik tempat waktu berjalan berbeda. Janet van Dyne pernah terjebak di sini selama 30 tahun." },
       { term: "Council of Kangs", plain: "Dewan ribuan varian Kang dari berbagai semesta yang mengawasi multiverse." },
     ],
     story: [
@@ -482,7 +481,6 @@ NODES.push(
       { id: "wolverine", note: "Menemukan Stryker adalah orang yang melapisi tulangnya dengan adamantium." },
     ],
     terms: [
-      { term: "Cerebro", plain: "Mesin penguat telepati Professor X untuk mendeteksi dan melacak mutan di seluruh dunia." },
       { term: "Adamantium", plain: "Logam sangat keras yang melapisi kerangka Wolverine." },
     ],
     story: [
@@ -505,7 +503,6 @@ NODES.push(
     ],
     terms: [
       { term: "Phoenix", plain: "Kekuatan dahsyat di dalam Jean Grey yang lepas kendali dan menghancurkan apa pun di sekitarnya." },
-      { term: "Sentinel", plain: "Robot raksasa pemburu mutan. Di film ini baru muncul sebagai simulasi latihan Danger Room." },
       { term: "Obat penawar mutan", plain: "Serum yang menghilangkan kekuatan mutan, dianggap ancaman oleh Magneto." },
     ],
     story: [
@@ -528,7 +525,6 @@ NODES.push(
     ],
     terms: [
       { term: "Sentinel", plain: "Robot pemburu mutan yang di masa depan hampir memusnahkan mutan dan manusia." },
-      { term: "Cerebro", plain: "Mesin penguat telepati Professor X untuk mendeteksi dan melacak mutan di seluruh dunia." },
       { term: "Reset timeline", plain: "Mengubah satu kejadian masa lalu sampai masa depan kelamnya tidak pernah terjadi." },
     ],
     story: [
@@ -789,7 +785,6 @@ NODES.push(
       { id: "loki", note: "Loki menjaga pohon timeline di ujung waktu." },
     ],
     terms: [
-      { term: "Incursion", plain: "Tabrakan antar-semesta yang menghancurkan satu atau kedua dunia sekaligus. Inilah krisis utama Doomsday." },
       { term: "Tiga Bumi", plain: "Earth-616 (Avengers, New Avengers, Wakanda, Talokan), Earth-828 (Fantastic Four dan Doom), serta Earth-10005 (X-Men Fox)." },
     ],
     story: [
@@ -872,7 +867,7 @@ NODES.push(
   { id: "wonderman", title: "Wonder Man", year: "~2027", kind: "missed", thread: "avengers", poster: "poster-wonderman", hook: "Simon Williams, aktor berkekuatan ionik, dan Trevor Slattery memburu peran Wonder Man.", characters: [{ id: "simon", note: "Aktor yang menyembunyikan kekuatan supernya.", isNew: true }], terms: [{ term: "Klausul Doorman", plain: "Aturan Hollywood yang melarang manusia berkekuatan super jadi aktor setelah insiden Doorman." }], story: ["Simon Williams yang berkali-kali gagal audisi bertemu Trevor Slattery, aktor Mandarin palsu dari Iron Man 3, dan keduanya memburu peran utama film remake Wonder Man. Simon menyembunyikan kekuatan ioniknya karena klausul Doorman melarang superhero berakting.", "Persahabatan mereka diuji ketika rahasia Simon dan masa lalu Trevor terbongkar di bawah pengawasan Damage Control."], ending: "Simon menjadi Wonder Man di layar maupun di dunia nyata. Trevor akhirnya mendapatkan peran impiannya.", connects: [{ to: "ironman3", label: "Trevor si Mandarin palsu" }, { to: "shangchi", label: "Mandarin asli Wenwu" }] },
   { id: "punisherkill", title: "The Punisher: One Last Kill", year: "~2027", kind: "missed", thread: "avengers", poster: "poster-punisherkill", hook: "Spesial Frank Castle: satu misi terakhir melawan keluarga kriminal yang memburu kepalanya.", characters: [{ id: "punisher", note: "Frank Castle yang mencoba berhenti membunuh." }], terms: [{ term: "One last kill", plain: "Misi terakhir yang selalu menarik Frank kembali ke perang pribadinya." }], story: ["Frank mencoba hidup tenang setelah Born Again, tapi keluarga kriminal yang pernah dia hancurkan menaruh harga di kepalanya dan memburu orang-orang terdekatnya.", "Frank kembali memakai rompi tengkoraknya dan menuntaskan perang itu dengan caranya yang brutal."], ending: "Frank tetap menjadi Punisher, dan tak lama kemudian dia turun membantu Spider-Man di Brand New Day.", connects: [{ to: "bornagain", label: "Frank lepas dari Kingpin" }, { to: "brandnewday", label: "Punisher dan Spider-Man" }] },
   { id: "raimi", title: "Spider-Man Trilogy (Raimi)", year: "semesta Tobey", kind: "anchor", thread: "semesta", poster: "poster-raimi", hook: "Trilogi Tobey Maguire: semesta Spider-Man pertama yang bersilangan dengan MCU di No Way Home.", characters: [{ id: "peter", note: "Peter Parker versi Tobey Maguire." }], terms: [{ term: "Semesta Raimi", plain: "Dunia Spider-Man Tobey: Green Goblin, Doc Ock, Venom, dan Sandman." }], story: ["Peter digigit laba-laba, kehilangan Paman Ben, melawan Green Goblin ayah sahabatnya, lalu Doc Ock, kemudian Venom dan Sandman sambil hubungannya dengan MJ dan Harry naik turun.", "Harry gugur menebus kesalahannya, sementara Peter dan MJ berdamai. Bertahun-tahun kemudian Peter versi ini ditarik ke MCU di No Way Home sebagai sosok paling matang di antara tiga Spider-Man."], ending: "Cabang Spider-Man Tobey tetap mengalir sebagai semesta terpisah, lalu tersambung lewat jembatan crossover di No Way Home bersama Andrew Garfield.", connects: [{ to: "nowayhome", label: "Tiga Spider-Man bertemu" }] },
-  { id: "xmen97", title: "X-Men '97 S1–S2 (S3: 2027)", year: "kanon terpisah · 1997", kind: "missed", thread: "semesta", poster: "poster-xmen97", hook: "Animasi kelanjutan X-Men 90-an: Xavier dianggap mati, Magneto memimpin, dan Genosha dibantai.", characters: [{ id: "xavier", note: "Dianggap mati, ternyata dibawa bangsa Shi'ar untuk disembuhkan." }, { id: "magneto", note: "Mewarisi sekolah Xavier dan mencoba jalan damai." }], terms: [{ term: "Genosha", plain: "Negara mutan yang dibantai Sentinel raksasa dalam serangan yang mengubah segalanya." }, { term: "Sentinel", plain: "Robot pemburu mutan ciptaan manusia untuk menangkap atau membunuh mutan." }, { term: "Cerebro", plain: "Mesin penguat telepati Professor X untuk mendeteksi dan melacak mutan di seluruh dunia." }], story: ["X-Men melanjutkan tanpa Xavier di bawah pimpinan Magneto yang berjanji damai. Serangan Sentinel ke Genosha menewaskan ribuan mutan termasuk Gambit, didalangi Bastion yang memburu mutan dengan teknologi masa depan.", "X-Men melawan Bastion lalu terlempar ke berbagai era waktu. Musim kedua melanjutkan perang mereka menghadapi Apocalypse."], ending: "Serial ini berdiri di semesta animasi Fox, terpisah dari MCU sebagai cabang sendiri.", connects: [{ to: "xmen2000", label: "Keluarga X-Men yang sama, versi lain" }] },
+  { id: "xmen97", title: "X-Men '97 S1–S2 (S3: 2027)", year: "kanon terpisah · 1997", kind: "missed", thread: "semesta", poster: "poster-xmen97", hook: "Animasi kelanjutan X-Men 90-an: Xavier dianggap mati, Magneto memimpin, dan Genosha dibantai.", characters: [{ id: "xavier", note: "Dianggap mati, ternyata dibawa bangsa Shi'ar untuk disembuhkan." }, { id: "magneto", note: "Mewarisi sekolah Xavier dan mencoba jalan damai." }], terms: [{ term: "Genosha", plain: "Negara mutan yang dibantai Sentinel raksasa dalam serangan yang mengubah segalanya." },], story: ["X-Men melanjutkan tanpa Xavier di bawah pimpinan Magneto yang berjanji damai. Serangan Sentinel ke Genosha menewaskan ribuan mutan termasuk Gambit, didalangi Bastion yang memburu mutan dengan teknologi masa depan.", "X-Men melawan Bastion lalu terlempar ke berbagai era waktu. Musim kedua melanjutkan perang mereka menghadapi Apocalypse."], ending: "Serial ini berdiri di semesta animasi Fox, terpisah dari MCU sebagai cabang sendiri.", connects: [{ to: "xmen2000", label: "Keluarga X-Men yang sama, versi lain" }] },
 );
 
 Object.assign(CHARACTERS, {
