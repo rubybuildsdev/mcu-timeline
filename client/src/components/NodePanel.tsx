@@ -15,7 +15,16 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { CHARACTERS, canonOf, metaOf, nodeById, threadById } from "../data";
+import {
+  CHARACTERS,
+  PRIORITY_EXPLAIN,
+  PRIORITY_LABEL,
+  canonOf,
+  metaOf,
+  nodeById,
+  priorityOf,
+  threadById,
+} from "../data";
 import { IMG } from "../assets/index";
 import { LiquidGlass } from "./ui/apple-tahoe-liquid-glass-button";
 import { LiquidGlassTabBar } from "./ui/liquid-glass-tab-bar";
@@ -87,6 +96,7 @@ export function NodePanel({
   const thread = threadById(node.thread);
   const canon = canonOf(node.id);
   const meta = metaOf(node.id);
+  const priority = priorityOf(node.id);
   const [tab, setTab] = useState<PanelTab>("cerita");
   const [openChar, setOpenChar] = useState<string | null>(null);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
@@ -190,11 +200,9 @@ export function NodePanel({
                   Fast Track
                 </span>
               )}
-              {meta.optional && (
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white/70 sm:text-[10px]">
-                  Opsional
-                </span>
-              )}
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9.5px] font-semibold text-white/70 sm:text-[10px]">
+                {PRIORITY_LABEL[priority]}
+              </span>
             </div>
           </div>
         </div>
@@ -393,6 +401,12 @@ export function NodePanel({
                 Status kanon · {canon.badge}
               </h3>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/80">{canon.explain}</p>
+              <p className="mt-2 border-t border-white/[0.07] pt-2 text-[12.5px] leading-relaxed text-white/80">
+                <strong className="text-white/90">
+                  Prioritas nonton · {PRIORITY_LABEL[priority]}.
+                </strong>{" "}
+                {PRIORITY_EXPLAIN[priority]}
+              </p>
             </section>
 
             {LOGIC_NOTE[node.id] && (

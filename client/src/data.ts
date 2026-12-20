@@ -1260,6 +1260,48 @@ const DEFAULT_META: NodeMeta = {
 
 export const metaOf = (id: string): NodeMeta => NODE_META[id] ?? DEFAULT_META;
 
+/**
+ * Prioritas menonton dipisahkan dari status kanon.
+ * - core: jalur inti tracker
+ * - supporting: kanon MCU atau semesta lain yang relevan sebagai pendukung
+ * - optional: kanon longgar, non-MCU, cabang animasi terpisah, atau tontonan sampingan
+ */
+export type WatchPriority = "core" | "supporting" | "optional";
+
+const OPTIONAL_PRIORITY = new Set([
+  "inhumans",
+  "runaways",
+  "cloakdagger",
+  "helstrom",
+  "xmen97",
+  "yfnspidey",
+  "zombies",
+  "groot",
+  "werewolf",
+  "holiday",
+  "eyeswakanda",
+]);
+
+export function priorityOf(id: string): WatchPriority {
+  if (!metaOf(id).optional) return "core";
+  if (OPTIONAL_PRIORITY.has(id)) return "optional";
+  return "supporting";
+}
+
+export const PRIORITY_LABEL: Record<WatchPriority, string> = {
+  core: "Jalur inti",
+  supporting: "Pendukung",
+  optional: "Opsional",
+};
+
+export const PRIORITY_EXPLAIN: Record<WatchPriority, string> = {
+  core: "Bagian dari jalur inti tracker menuju Doomsday.",
+  supporting:
+    "Pendukung: status kanonnya ditampilkan terpisah di atas. Judul ini tetap relevan untuk konteks karakter atau semesta lain, tetapi bukan jalur inti.",
+  optional:
+    "Opsional: boleh dilewati untuk jalur utama. Status kanonnya tetap ditampilkan terpisah di atas.",
+};
+
 export const RELEASE_ORDER: string[] = [...NODES]
   .sort((a, b) => metaOf(a.id).releaseOrder - metaOf(b.id).releaseOrder)
   .map((n) => n.id);

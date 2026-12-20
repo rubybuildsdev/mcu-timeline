@@ -41,6 +41,7 @@ import {
   TOUR,
   canonOf,
   metaOf,
+  priorityOf,
   nodeById,
   threadById,
   type ThreadId,
@@ -51,6 +52,7 @@ type OrderMode = "timeline" | "release";
 
 interface PrefsState {
   orderMode: OrderMode;
+  showingSupporting: boolean;
   showingOptional: boolean;
   hideWatched: boolean;
   moviesOnly: boolean;
@@ -76,6 +78,7 @@ const STORAGE_WELCOME = "mcu_tracker_welcome_v1";
 
 const DEFAULT_PREFS: PrefsState = {
   orderMode: "timeline",
+  showingSupporting: true,
   showingOptional: true,
   hideWatched: false,
   moviesOnly: false,
@@ -338,12 +341,21 @@ export function App() {
     return orderedNodes.filter((n) => {
       const m = metaOf(n.id);
       if (prefs.fastTrack && !m.fastTrack) return false;
-      if (!prefs.showingOptional && m.optional) return false;
+      const priority = priorityOf(n.id);
+      if (!prefs.showingSupporting && priority === "supporting") return false;
+      if (!prefs.showingOptional && priority === "optional") return false;
       if (prefs.moviesOnly && m.mediaType !== "movie") return false;
       if (activeThread !== null && n.thread !== activeThread && n.kind !== "doomsday") return false;
       return true;
     });
-  }, [orderedNodes, prefs.fastTrack, prefs.showingOptional, prefs.moviesOnly, activeThread]);
+  }, [
+    orderedNodes,
+    prefs.fastTrack,
+    prefs.showingSupporting,
+    prefs.showingOptional,
+    prefs.moviesOnly,
+    activeThread,
+  ]);
 
   const visibleNodes = useMemo(() => {
     if (!prefs.hideWatched) return scopeNodes;
@@ -371,6 +383,7 @@ export function App() {
   }, [activeThread, watched]);
 
   const activeFilterCount =
+    (!prefs.showingSupporting ? 1 : 0) +
     (!prefs.showingOptional ? 1 : 0) +
     (prefs.hideWatched ? 1 : 0) +
     (prefs.moviesOnly ? 1 : 0) +
@@ -931,8 +944,15 @@ export function App() {
                       <div className="space-y-1">
                         <FilterToggleRow
                           icon={<Sparkles size={13} aria-hidden="true" />}
+                          label="Showing supporting"
+                          desc="Pendukung: kanon MCU & semesta lain relevan"
+                          checked={prefs.showingSupporting}
+                          onToggle={() => togglePref("showingSupporting")}
+                        />
+                        <FilterToggleRow
+                          icon={<Sparkles size={13} aria-hidden="true" />}
                           label="Showing optional"
-                          desc="Kanon longgar, non-MCU & animasi"
+                          desc="Opsional: kanon longgar, non-MCU & cabang terpisah"
                           checked={prefs.showingOptional}
                           onToggle={() => togglePref("showingOptional")}
                         />
