@@ -120,7 +120,13 @@ function readInitialUrlState(): { nodeId: string | null; mode: OrderMode | null 
     const params = new URLSearchParams(window.location.search);
     const rawNode = params.get("node");
     const rawMode = params.get("mode");
-    const nodeId = rawNode && nodeById(rawNode) ? rawNode : null;
+    const migratedNode =
+      rawNode === "xmen-sequels"
+        ? "x2"
+        : rawNode === "deadpool-trilogy"
+          ? "deadpool1"
+          : rawNode;
+    const nodeId = migratedNode && nodeById(migratedNode) ? migratedNode : null;
     const mode = rawMode === "release" || rawMode === "timeline" ? rawMode : null;
     return { nodeId, mode };
   } catch {
@@ -133,7 +139,18 @@ export function App() {
 
   const [watched, setWatched] = useState<Set<string>>(() => {
     const list = readJson<string[]>(STORAGE_WATCHED, []);
-    return new Set(Array.isArray(list) ? list : []);
+    const migrated = new Set(Array.isArray(list) ? list : []);
+    if (migrated.delete("xmen-sequels")) {
+      migrated.add("x2");
+      migrated.add("x3");
+      migrated.add("dofp");
+    }
+    if (migrated.delete("deadpool-trilogy")) {
+      migrated.add("deadpool1");
+      migrated.add("logan");
+      migrated.add("deadpool2");
+    }
+    return migrated;
   });
   const [prefs, setPrefs] = useState<PrefsState>(() => {
     const saved = readJson<
@@ -975,8 +992,8 @@ export function App() {
                             }))
                           }
                           items={[
-                            { id: "all", label: "Semua judul", badge: "78" },
-                            { id: "core-supporting", label: "Inti + pendukung", badge: "67" },
+                            { id: "all", label: "Semua judul", badge: "82" },
+                            { id: "core-supporting", label: "Inti + pendukung", badge: "71" },
                             { id: "core", label: "Jalur inti saja", badge: "45" },
                           ]}
                         />

@@ -43,10 +43,12 @@ function badgeLabel(node: { id: string; kind: string }, threadName: string): str
 
 const LOGIC_NOTE: Record<string, string> = {
   loki: "Cabang Di Luar Waktu berangkat dari titik The Avengers (2012), saat Loki kabur membawa Tesseract akibat Time Heist di Endgame. Dari posternya, untaian hijau zamrud-emas merentang lewat koridor luar untuk menjaga semua cabang timeline tetap hidup tanpa dipangkas TVA.",
-  "xmen-sequels":
-    "Branch Fox mengalir terbuka ke kanan dan menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline. Sub-branch yang memudar menandai timeline lama sebelum reset Days of Future Past.",
-  "deadpool-trilogy":
-    "Lengkungan kecil di atas branch Fox menandai Wade mengubah masa lalunya di post-credits Deadpool 2. Branch Fox tetap mengalir terpisah sampai jembatan emas menghubungkannya ke MCU di Deadpool & Wolverine dan Doomsday.",
+  x2: "Branch Fox mengalir terbuka ke kanan sebagai semesta terpisah dari Sacred Timeline.",
+  x3: "Timeline Fox lama sebelum diubah lewat Days of Future Past.",
+  dofp: "Titik reset timeline Fox. Branch-nya menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline.",
+  deadpool1: "Wade Wilson berasal dari branch Fox yang sama, terpisah dari Sacred Timeline.",
+  deadpool2: "Wade mengubah masa lalu dengan mesin waktu Cable, mengacak branch Fox sebelum TVA menangkapnya.",
+  logan: "Masa depan branch Fox tempat Wolverine asli gugur. Kematian anchor being ini membuat semestanya mulai membusuk.",
   xmen2000:
     "Branch Fox (Bumi-10005) adalah semesta terpisah yang mengalir sejajar di atas Sacred Timeline dan menyentuh red line incursion. Jembatan emas di kanan menandai titik crossover ke semesta Avengers.",
   xmen97:
@@ -246,23 +248,6 @@ export function NodePanel({
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4 pb-safe">
         {tab === "cerita" && (
           <div className="space-y-4">
-            {node.subPosters && (
-              <div className="grid grid-cols-3 gap-2">
-                {node.subPosters.map((sp) => (
-                  <figure key={sp.img}>
-                    <img
-                      src={IMG[sp.img]}
-                      alt={`Poster ${sp.label}`}
-                      className="h-28 w-full rounded-lg border border-white/10 object-cover"
-                    />
-                    <figcaption className="mt-1 text-center text-[10.5px] font-semibold text-[var(--dim)]">
-                      {sp.label}
-                    </figcaption>
-                  </figure>
-                ))}
-              </div>
-            )}
-
             <div className="relative space-y-4">
               <div className={`space-y-4 transition ${isBlurred ? "pointer-events-none select-none blur-md" : ""}`}>
                 <section aria-label="Isi film">

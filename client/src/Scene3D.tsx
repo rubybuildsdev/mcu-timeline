@@ -131,8 +131,12 @@ export const ERA_MARKERS: { label: string; x: number }[] = [
 const BRANCH_DOT: Record<string, [number, number]> = {
   xmen97: [-156, 19],
   xmen2000: [-138, 20.2],
-  "xmen-sequels": [-120, 20.6],
-  "deadpool-trilogy": [-102, 20.6],
+  x2: [-126, 20.6],
+  x3: [-114, 20.6],
+  dofp: [-102, 20.6],
+  deadpool1: [-90, 20.6],
+  deadpool2: [-78, 20.6],
+  logan: [-66, 20.6],
   raimi: [mainX("nowayhome"), 14.5],
   yfnspidey: [mainX("homecoming"), -14],
   zombies: [mainX("infinitywar"), -17.5],
@@ -205,8 +209,12 @@ const SHORT_LABEL: Record<string, string> = {
   quantumania: "Quantumania",
   gotg3: "Guardians 3",
   marvels: "The Marvels",
-  "xmen-sequels": "X-Men Sequels",
-  "deadpool-trilogy": "Deadpool · Logan",
+  x2: "X2",
+  x3: "The Last Stand",
+  dofp: "Days of Future Past",
+  deadpool1: "Deadpool",
+  deadpool2: "Deadpool 2",
+  logan: "Logan",
   dpw: "Deadpool & Wolverine",
   agatha: "Agatha",
   bnw: "Brave New World",
@@ -1755,7 +1763,7 @@ export const Scene3D = memo(function Scene3D({
         { particles: 4, tendrils: 1, filaments: 1, intensity: 0.46, noTaperStart: true },
       );
     };
-    const foxDot = dotPosition("xmen-sequels");
+    const foxDot = dotPosition("dofp");
     const raimiDot = dotPosition("raimi");
     const zombiesDot = dotPosition("zombies");
     const yfnDot = dotPosition("yfnspidey");
@@ -1881,7 +1889,7 @@ export const Scene3D = memo(function Scene3D({
       const h = w * 1.5;
       const posterY = 0;
       const side = nodeSide(node.id);
-      const isFox = ["xmen2000", "xmen-sequels", "deadpool-trilogy", "raimi", "xmen97", "yfnspidey", "zombies"].includes(node.id);
+      const isFox = ["xmen2000", "x2", "x3", "dofp", "deadpool1", "deadpool2", "logan", "raimi", "xmen97", "yfnspidey", "zombies"].includes(node.id);
       const isOutside = isOutsideTime(node.id);
       const accent =
         node.kind === "anchor" ? "#8fbc9f" : node.kind === "doomsday" ? "#e0e7ff" : "#b3bdf0";
