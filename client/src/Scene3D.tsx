@@ -121,7 +121,6 @@ const SLOT_X = (() => {
 })();
 export const mainX = (id: string) => SLOT_X.get(id) ?? 0;
 
-export const RED_LINE_Y = 21;
 export const ERA_MARKERS: { label: string; x: number }[] = [
   { label: "ERA 1940-AN", x: yearToX(1944) },
   { label: "1995", x: yearToX(1995) },
@@ -130,7 +129,7 @@ export const ERA_MARKERS: { label: string; x: number }[] = [
 ];
 
 const BRANCH_DOT: Record<string, [number, number]> = {
-  xmen97: [-184, 19],
+  xmen97: [-145, -13.5],
   firstclass: [-174.5, 20.2],
   origins: [-165, 20.6],
   xmen2000: [-155.5, 20.6],
@@ -144,6 +143,7 @@ const BRANCH_DOT: Record<string, [number, number]> = {
   deadpool2: [-79.5, 20.6],
   newmutants: [-70, 20.6],
   logan: [-60.5, 20.6],
+  dpw: [-51, 20.4],
   spiderman1: [mainX("nowayhome") - 12, 14.5],
   spiderman2: [mainX("nowayhome"), 14.5],
   spiderman3: [mainX("nowayhome") + 12, 14.5],
@@ -167,8 +167,8 @@ export const concurrentGroupOf = (id: string) =>
 export const concurrentX = (ids: string[]) => mainX(ids[0] ?? "");
 
 const OUTSIDE_DOT: Record<string, [number, number]> = {
-  loki: [mainX("endgame"), 13.4],
-  whatif: [mainX("endgame") + 12.2, 13.4],
+  loki: [0, 26],
+  whatif: [36, 25.5],
 };
 export const isOutsideTime = (id: string) => id in OUTSIDE_DOT;
 
@@ -176,7 +176,7 @@ export function nodeSide(id: string): 1 | -1 {
   const concurrent = CONCURRENT_PLACE[id];
   if (concurrent) return concurrent.side;
   if (isOutsideTime(id)) return 1;
-  if (["ff", "yfnspidey", "zombies", "helstrom"].includes(id)) return -1;
+  if (["ff", "yfnspidey", "zombies", "helstrom", "xmen97"].includes(id)) return -1;
   if (id === "doomsday") return 1;
   if (id in BRANCH_DOT) return 1;
   return MAIN_ORDER.indexOf(id) % 2 === 0 ? 1 : -1;
@@ -1513,14 +1513,12 @@ export const Scene3D = memo(function Scene3D({
     const curveOf = (pts: [number, number][], z = -1.25) =>
       new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, z)), false, "catmullrom", 0.35);
 
-    const dpwX = mainX("dpw");
     const doomsdayX = mainX("doomsday");
     const spideyX = mainX("nowayhome");
     const avengersX = mainX("avengers1");
-    const endgameX = mainX("endgame");
 
     const foxCurve = curveOf([
-      [-228, 12], [-206, 16.5], [-184, 19], [-174.5, 20.2], [-146, 20.6],
+      [-228, 12], [-206, 16.5], [-174.5, 20.2], [-146, 20.6],
       [-117.5, 20.6], [-60.5, 20.3], [-16, 20.0], [36, 19.9], [92, 19.8],
       [doomsdayX, 19.8], [doomsdayX + 26, 20.1],
     ]);
@@ -1549,7 +1547,7 @@ export const Scene3D = memo(function Scene3D({
     };
 
     const ffCurve = curveOf([
-      [90, 0], [95, 0], [99, -1.1], [104, -5.8], [111, -13.4], [119, -19.2],
+      [58, -19.4], [84, -20.1], [108, -20.5],
       [126, -20.6], [140, -20.5], [doomsdayX, -20.2], [doomsdayX + 26, -19.8],
     ]);
     addEnergyStream(ffCurve, 0.6, FF_PALETTE, {
@@ -1558,12 +1556,10 @@ export const Scene3D = memo(function Scene3D({
       filaments: 4,
       intensity: 0.74,
     });
-    addNexusFlare(95, 0, FF_PALETTE.b, 5.2, 0.52);
 
     const tobeyCurve = curveOf(
       [
-        [spideyX - 24, 0], [spideyX - 18, 0], [spideyX - 14, 1.3], [spideyX - 9.5, 5.6],
-        [spideyX - 4, 12.2], [spideyX, 14.5], [spideyX + 10, 15.2], [spideyX + 26, 15.6],
+        [spideyX - 30, 13.9], [spideyX - 12, 14.5], [spideyX, 14.5], [spideyX + 12, 14.5], [spideyX + 30, 15.1],
       ],
       -1.2,
     );
@@ -1573,21 +1569,6 @@ export const Scene3D = memo(function Scene3D({
       filaments: 2,
       intensity: 0.68,
     });
-    addNexusFlare(spideyX - 18, 0, STREAM_PALETTE.b, 4.2, 0.48);
-    const andrewCurve = curveOf(
-      [
-        [spideyX - 23, 0], [spideyX - 17, 0], [spideyX - 13, -1.2], [spideyX - 8.5, -5.4],
-        [spideyX - 4, -11.5], [spideyX, -13.5], [spideyX + 10, -14.2], [spideyX + 26, -14.6],
-      ],
-      -1.2,
-    );
-    addEnergyStream(andrewCurve, 0.32, STREAM_PALETTE, {
-      particles: 6,
-      tendrils: 0,
-      filaments: 2,
-      intensity: 0.68,
-    });
-    addNexusFlare(spideyX - 17, 0, STREAM_PALETTE.b, 4.2, 0.48);
 
     const openBranchDown = (cx: number, depth: number, palette: EnergyPalette) => {
       const arc = curveOf([
@@ -1607,11 +1588,14 @@ export const Scene3D = memo(function Scene3D({
       0.3, STREAM_PALETTE, { particles: 4, tendrils: 2, filaments: 2, intensity: 0.56 },
     );
 
+    addEnergyStream(
+      curveOf([[-164, -12.9], [-154, -13.4], [-145, -13.5], [-136, -13.4], [-126, -12.9]], -1.25),
+      0.3, STREAM_PALETTE, { particles: 4, tendrils: 2, filaments: 2, intensity: 0.56 },
+    );
+
     const outsideCurve = curveOf([
-      [avengersX - 7, 0], [avengersX - 1.5, 0], [avengersX + 2.4, 1.3], [avengersX + 5.8, 5.4],
-      [avengersX + 10.2, 11.6], [avengersX + 18, 13.2], [(avengersX + endgameX) * 0.5, 13.3],
-      [endgameX - 8, 13.4], [endgameX, 13.4], [endgameX + 6.1, 13.6],
-      [endgameX + 12.2, 13.4], [endgameX + 20, 14.4], [endgameX + 28, 15.6],
+      [avengersX - 7, 0], [avengersX - 1.5, 0], [avengersX + 4, 4.5],
+      [avengersX + 16, 13], [-18, 21], [0, 26],
     ], -1.25);
     addEnergyStream(outsideCurve, 0.6, OUTSIDE_PALETTE, {
       particles: 12,
@@ -1634,9 +1618,8 @@ export const Scene3D = memo(function Scene3D({
       addNexusFlare(start[0], start[1], CROSSOVER_PALETTE.b, 3.8, 0.56);
       addNexusFlare(end[0], end[1], CROSSOVER_PALETTE.b, 4.4, 0.58);
     };
-    addCrossoverBridge([[dpwX - 1.8, 19.8], [dpwX, 19.2], [dpwX - 0.8, 10.4], [dpwX + 0.3, 1.0], [dpwX + 2.2, 0]]);
+    addCrossoverBridge([[-51, 20.4], [-46, 15], [-38, 6], [mainX("eternals"), 0.9], [mainX("eternals") + 1.6, 0]]);
     addCrossoverBridge([[spideyX - 1.5, 14.5], [spideyX + 0.1, 13.8], [spideyX + 0.4, 7.2], [spideyX, 0.9], [spideyX + 1.6, 0]]);
-    addCrossoverBridge([[spideyX - 1.5, -13.5], [spideyX - 0.1, -12.8], [spideyX - 0.4, -6.8], [spideyX, -0.9], [spideyX + 1.6, 0]]);
     addCrossoverBridge([[doomsdayX - 7, 19.8], [doomsdayX - 5, 19.2], [doomsdayX - 2.3, 10.4], [doomsdayX - 0.4, 1.0], [doomsdayX + 1.6, 0]]);
     addCrossoverBridge([[doomsdayX - 6, -20.2], [doomsdayX - 4, -19.6], [doomsdayX - 1.8, -10.2], [doomsdayX - 0.3, -1.0], [doomsdayX + 1.6, 0]]);
 
@@ -1677,44 +1660,22 @@ export const Scene3D = memo(function Scene3D({
       sprite.renderOrder = 10;
       target.add(sprite);
     };
-    addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943–2028", "#ddd6fe", -182, 4.1, 0.58, 1.6);
-    addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -122, 34.5, 0.66);
+    addStrandLabel("BATANG UTAMA · BUMI-616 · KRONOLOGIS 1943–2028", "#ddd6fe", -182, 4.1, 0.58, 1.6);
+    addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -118, 34.5, 0.66);
     addStrandLabel("BRANCH FANTASTIC FOUR · BUMI-828", "#ddd6fe", 126, -31.5, 0.62);
-    addStrandLabel("SPIDER-MAN TOBEY · ANDREW", "#ddd6fe", spideyX, -17.8, 0.5);
-    addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#6ee7b7", endgameX + 6.1, 15.2, 0.5, 0.6, 0.9);
+    addStrandLabel("SPIDER-MAN · BUMI-96283 (TOBEY)", "#ddd6fe", spideyX, 11.2, 0.5);
+    addStrandLabel("X-MEN '97 · BUMI-92131", "#ddd6fe", -145, -26.4, 0.5);
+    addStrandLabel("YGGDRASIL · LOKI DI UJUNG WAKTU", "#6ee7b7", 0, 39.8, 0.56, 0.6, 0.92);
+    addStrandLabel("OBSERVATORIUM WATCHER · DI LUAR WAKTU", "#a5b4fc", 36, 38.4, 0.5, 0.6, 0.9);
     addStrandLabel("JEMBATAN INCURSION · DOOMSDAY", "#fde68a", doomsdayX - 5, 11.4, 0.44, 0.6, 0.88);
     for (const group of CONCURRENT_GROUPS) {
       addStrandLabel(group.label, "#f5f3ff", concurrentX(group.ids), 0, 0.48, 1.8, 0.94);
     }
 
-    for (const sideSign of [1, -1]) {
-      for (const [opacity, z] of [[0.55, -1.2], [0.16, -1.25]] as const) {
-        const geo = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(-800, sideSign * RED_LINE_Y, z),
-          new THREE.Vector3(800, sideSign * RED_LINE_Y, z),
-        ]);
-        const line = new THREE.Line(
-          geo,
-          new THREE.LineDashedMaterial({
-            color: new THREE.Color("#f87171"),
-            transparent: true,
-            opacity,
-            dashSize: 3,
-            gapSize: 2,
-            depthWrite: false,
-          }),
-        );
-        line.computeLineDistances();
-        line.renderOrder = 2;
-        scene.add(line);
-      }
-    }
-    addStrandLabel("RED LINE · BATAS INCURSION", "#fca5a5", -160, RED_LINE_Y + 2.4, 0.5);
-    addStrandLabel("RED LINE · BATAS INCURSION", "#fca5a5", 105, -RED_LINE_Y - 2.4, 0.5);
 
     for (const era of ERA_MARKERS) {
       const geo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(era.x, -RED_LINE_Y, -1.3),
+        new THREE.Vector3(era.x, -18, -1.3),
         new THREE.Vector3(era.x, -1.6, -1.3),
       ]);
       const tick = new THREE.Line(
@@ -1731,7 +1692,7 @@ export const Scene3D = memo(function Scene3D({
       tick.computeLineDistances();
       tick.renderOrder = 1;
       timelineDecor.add(tick);
-      addStrandLabel(era.label, "#c4b5fd", era.x, -RED_LINE_Y - 3.6, 0.5, -0.6, 0.55);
+      addStrandLabel(era.label, "#c4b5fd", era.x, -21.6, 0.5, -0.6, 0.55);
     }
 
     addEnergyStream(
@@ -1747,7 +1708,7 @@ export const Scene3D = memo(function Scene3D({
     );
     addStrandLabel("WADE MENGUBAH MASA LALU", "#ddd6fe", -83, 27.2, 0.42, -0.6, 0.6);
     const whatifDot = dotPosition("whatif");
-    for (const [ex, ey] of [[whatifDot.x - 3, 20.5], [whatifDot.x + 4, 21.6], [whatifDot.x + 11, 20.8]] as const) {
+    for (const [ex, ey] of [[whatifDot.x - 9, 21.5], [whatifDot.x + 2, 20.8], [whatifDot.x + 12, 21.8]] as const) {
       addEnergyStream(
         curveOf([
           [whatifDot.x, whatifDot.y],
@@ -1789,22 +1750,12 @@ export const Scene3D = memo(function Scene3D({
     const yfnDot = dotPosition("yfnspidey");
     const ffDot = dotPosition("ff");
     const helstromDot = dotPosition("helstrom");
-    const blipCorridorX = (mainX("infinitywar") + endgameX) * 0.5;
-    const lowerCorridorBranch = (pts: [number, number][]) => {
-      addEnergyStream(
-        curveOf([[blipCorridorX, -21.8], ...pts], -2.25),
-        0.24, LOKI_PALETTE,
-        { particles: 3, tendrils: 1, filaments: 1, intensity: 0.44, noTaperStart: true },
-      );
-    };
-    gripStrand([[grip.x - 18, 22.8], [-35, 22.6], [-78, 21.8], [foxDot.x, foxDot.y]], -1.1);
-    gripStrand([[grip.x + 12, 16.4], [raimiDot.x - 3, 15.8], [raimiDot.x + 10, 15.2]], 1.0);
-    gripStrand([[grip.x + 26, 22.6], [doomsdayX + 18, 22.2], [doomsdayX + 24, 2], [doomsdayX + 18, -19.8], [ffDot.x + 14, -20.5]], 1.35, -2.25);
-    gripStrand([[grip.x - 2.5, 13.4], [blipCorridorX, 12.2], [blipCorridorX, 0], [blipCorridorX, -21.8]], -0.45, -2.2);
-    lowerCorridorBranch([[zombiesDot.x + 6, -21.2], [zombiesDot.x, zombiesDot.y]]);
-    lowerCorridorBranch([[yfnDot.x + 10, -21.5], [yfnDot.x, yfnDot.y]]);
-    lowerCorridorBranch([[helstromDot.x + 3, -18.8], [helstromDot.x, helstromDot.y]]);
-    lowerCorridorBranch([[raimiDot.x - 6, -21.4], [raimiDot.x + 6, -14.1]]);
+    gripStrand([[-40, 23.5], [-85, 21.6], [foxDot.x, foxDot.y]], -1.1);
+    gripStrand([[30, 22.5], [raimiDot.x - 6, 16.5], [raimiDot.x + 10, 15.2]], 1.0);
+    gripStrand([[52, 23], [doomsdayX + 10, 21], [doomsdayX + 22, 2], [doomsdayX + 14, -19.6], [ffDot.x + 14, -20.5]], 1.35, -2.25);
+    gripStrand([[-8, 14], [-24, 4], [-30, -8], [yfnDot.x + 4, yfnDot.y]], -0.45, -2.2);
+    gripStrand([[14, 15], [22, 4], [18, -10], [zombiesDot.x + 8, zombiesDot.y]], 0.45, -2.2);
+    gripStrand([[44, 16], [58, 2], [52, -12], [helstromDot.x + 2, helstromDot.y]], 0.8, -2.25);
     const gripGlowMat = new THREE.SpriteMaterial({
       map: dot,
       color: new THREE.Color("#a7f3d0"),
@@ -1820,7 +1771,7 @@ export const Scene3D = memo(function Scene3D({
     gripGlow.renderOrder = 7;
     timelineDecor.add(gripGlow);
     mistSprites.push({ mat: gripGlowMat, base: 0.58, phase: 1.3, inTimeline: true });
-    addStrandLabel("LOKI MEMEGANG SEMUA CABANG", "#6ee7b7", grip.x, lokiPos.y + 7.6, 0.68, 1.2, 0.95);
+    
 
     const releasePositions = new Map<string, THREE.Vector3>();
     const releaseSpan = 326;

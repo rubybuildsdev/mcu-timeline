@@ -1041,7 +1041,7 @@ export interface TourStep {
 export const TOUR: TourStep[] = [
   {
     title: "Gambar besarnya dulu",
-    body: "Peta ini disusun urut kronologis kejadian cerita, bukan urutan rilis. Paling kiri ada Captain America: The First Avenger (1943–45), lalu Captain Marvel (1995), Iron Man (~2010), sampai Brand New Day (~2028) dan Doomsday di ujung kanan. Mengikuti aturan serial Loki, cabang semesta lain mengalir terbuka ke kanan tanpa menyatu kembali, sementara jembatan emas menandai persimpangan dan incursion. Poster bertanda hijau adalah judul yang sudah kamu tandai selesai ditonton.",
+    body: "Garis utama di tengah adalah urutan kronologi dunia Avengers (Bumi-616), jadi kalau mau marathon tinggal ikuti dari kiri ke kanan. Ranting yang tumbuh dari garis utama adalah cabang alternatif, sedangkan jalur sejajar di atas dan bawah adalah semesta lain seperti X-Men dan Fantastic Four yang terhubung lewat jembatan emas saat crossover atau tabrakan semesta (incursion). Di puncak atas, Loki memegang seluruh cabang ini layaknya pohon Yggdrasil agar semua dunia tetap hidup menuju Avengers: Doomsday.",
   },
   {
     title: "Benang 1 · Semesta Rusak",
@@ -1257,7 +1257,7 @@ const CANON_COLOR: Record<CanonKind, string> = {
 
 const CANON_EXPLAIN: Record<string, string> = {
   xmen97:
-    "Animasi semesta terpisah: lanjutan serial X-Men tahun 90-an, bukan semesta Fox film live-action dan bukan MCU. Ditaruh di jalur atas bersama cabang mutan; tahun 1997 adalah tahun di semestanya sendiri.",
+    "Animasi semesta terpisah (Bumi-92131): lanjutan serial X-Men tahun 90-an, bukan semesta Fox film live-action dan bukan MCU. Berdiri di shard paralelnya sendiri; tahun 1997 adalah tahun di semestanya sendiri.",
   xmen2000:
     "Semesta lain (Bumi-10005, semesta Fox). Cabangnya mengalir terbuka ke kanan sebagai dunia sendiri, lalu terhubung lewat jembatan emas saat crossover di Deadpool & Wolverine dan incursion di Doomsday. Tahun 2000 adalah tahun di semestanya sendiri.",
   firstclass: "Semesta lain (Bumi-10005, semesta Fox): awal persahabatan dan perpecahan Xavier muda dengan Magneto muda di timeline lama.",
@@ -1280,7 +1280,7 @@ const CANON_EXPLAIN: Record<string, string> = {
     "Animasi semesta terpisah: Peter Parker versi lain yang menyimpang dari era Homecoming. Cabangnya mengalir terbuka ke kanan, tidak kembali ke Sacred Timeline.",
   zombies:
     "Animasi semesta lain: cabang alternatif yang menyimpang dari era Infinity War saat virus kuantum mengubah pahlawan jadi zombie. Cabangnya mengalir terbuka di luar Sacred Timeline.",
-  loki: "Di luar waktu: TVA berada di luar timeline, sehingga Loki tidak terikat posisi tahun di garis utama. Cabangnya berangkat dari titik The Avengers (2012) saat Time Heist Endgame membuat Loki kabur membawa Tesseract, lalu melayang di atas sambil menggenggam semua cabang multiverse.",
+  loki: "Di ujung waktu: setelah menghancurkan Temporal Loom, Loki duduk di takhta di luar aliran waktu dan memegang semua cabang timeline layaknya pohon Yggdrasil. Rantingnya berangkat dari The Avengers (2012), saat Time Heist Endgame membuat Loki kabur membawa Tesseract.",
   whatif:
     "Animasi di luar waktu: Watcher mengamati cabang-cabang semesta dari luar aliran waktu. Tiap episode adalah cabang alternatif di luar Sacred Timeline.",
   groot:
@@ -1311,12 +1311,12 @@ const CANON_EXPLAIN: Record<string, string> = {
     "Kanon longgar: tersambung lewat perusahaan Roxxon dan mampir ke Runaways, tapi tidak ada di timeline resmi Disney+.",
   helstrom:
     "Bukan MCU: showrunner-nya sendiri menyatakan serial ini berada di kontinuitas terpisah. Posternya ditaruh di cabang kecil bawah agar tidak tercampur dengan Sacred Timeline.",
-  dpw: "Kanon MCU: berlatar TVA dan semesta Wade, menjadi titik resmi semesta Fox bersilangan dengan MCU lewat jembatan emas tanpa menggabungkan kedua semesta.",
+  dpw: "Semesta Fox (Bumi-10005) yang bersilangan dengan MCU: berlatar semesta Wade, TVA, dan The Void, terhubung ke batang utama lewat jembatan emas tanpa menggabungkan kedua semesta.",
 };
 
 const OTHER_UNIVERSE = new Set([
   "xmen97", "firstclass", "origins", "xmen2000", "x2", "x3", "thewolverine", "dofp", "apocalypse", "darkphoenix", "deadpool1", "deadpool2", "newmutants", "logan", "spiderman1", "spiderman2", "spiderman3", "ff",
-  "yfnspidey", "zombies",
+  "yfnspidey", "zombies", "dpw",
 ]);
 const OUTSIDE_TIME = new Set(["loki", "whatif"]);
 const LOOSE_CANON = new Set(["inhumans", "runaways", "cloakdagger"]);

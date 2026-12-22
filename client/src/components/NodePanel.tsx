@@ -42,7 +42,7 @@ function badgeLabel(node: { id: string; kind: string }, threadName: string): str
 }
 
 const LOGIC_NOTE: Record<string, string> = {
-  loki: "Cabang Di Luar Waktu berangkat dari titik The Avengers (2012), saat Loki kabur membawa Tesseract akibat Time Heist di Endgame. Dari posternya, untaian hijau zamrud-emas merentang lewat koridor luar untuk menjaga semua cabang timeline tetap hidup tanpa dipangkas TVA.",
+  loki: "Poster ini duduk di mahkota pohon, di ujung waktu, bukan di tahun tertentu. Ranting hijau dari The Avengers (2012) adalah asal kaburnya Loki membawa Tesseract; dari takhtanya, serat Yggdrasil menyebar memeluk batang utama dan semesta paralel agar semua cabang tetap hidup tanpa dipangkas TVA.",
   firstclass: "Pangkal live-action branch Fox: Xavier dan Magneto muda berpisah, lalu cabang mutan mengalir ke kanan sebagai semesta terpisah.",
   origins: "Di branch Fox sebelum X-Men (2000): Logan mendapat adamantium dan kehilangan ingatannya.",
   thewolverine: "Di branch Fox setelah The Last Stand: Logan di Jepang sebelum timeline lama diubah lewat Days of Future Past.",
@@ -51,15 +51,15 @@ const LOGIC_NOTE: Record<string, string> = {
   newmutants: "Di branch Fox era Wade: lima remaja mutan melawan Essex Corporation sebelum masa depan kelam Logan.",
   x2: "Branch Fox mengalir terbuka ke kanan sebagai semesta terpisah dari Sacred Timeline.",
   x3: "Timeline Fox lama sebelum diubah lewat Days of Future Past.",
-  dofp: "Titik reset timeline Fox. Branch-nya menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline.",
+  dofp: "Titik reset timeline Fox: Logan mengubah masa lalu sehingga timeline lama memudar dan timeline baru tumbuh di semesta yang sama.",
   deadpool1: "Wade Wilson berasal dari branch Fox yang sama, terpisah dari Sacred Timeline.",
   deadpool2: "Wade mengubah masa lalu dengan mesin waktu Cable, mengacak branch Fox sebelum TVA menangkapnya.",
   logan: "Masa depan branch Fox tempat Wolverine asli gugur. Kematian anchor being ini membuat semestanya mulai membusuk.",
   xmen2000:
-    "Branch Fox (Bumi-10005) adalah semesta terpisah yang mengalir sejajar di atas Sacred Timeline dan menyentuh red line incursion. Jembatan emas di kanan menandai titik crossover ke semesta Avengers.",
+    "Branch Fox (Bumi-10005) adalah semesta paralel yang mengalir sejajar di atas batang utama, bukan pecahan darinya. Jembatan emas menandai titik crossover dan incursion ke semesta Avengers.",
   xmen97:
-    "Animasi X-Men '97 ditempatkan di pangkal branch mutan bagian atas karena sama-sama berdiri di dunia mutan terpisah dari Sacred Timeline.",
-  ff: "Branch Fantastic Four (Bumi-828) bercabang di bagian bawah dan terus mengalir ke kanan menyentuh red line incursion. Jembatan emas di ujung kanan menandai kedatangan kapal mereka dan ancaman tabrakan menuju Doomsday.",
+    "Animasi X-Men '97 berdiri di shard paralelnya sendiri di kiri bawah: semesta animasi Bumi-92131, bukan semesta Fox dan bukan MCU.",
+  ff: "Fantastic Four (Bumi-828) adalah semesta paralel yang mengalir sejajar di bawah batang utama. Jembatan emas di ujung kanan menandai kedatangan kapal mereka dan ancaman tabrakan semesta menuju Doomsday.",
   whatif:
     "Ranting kecil yang muncul dari poster ini mewakili cabang-cabang episode What If...?. Setiap pilihan berbeda melahirkan semesta alternatif sendiri yang diamati Watcher dari luar waktu.",
   zombies:
@@ -69,7 +69,7 @@ const LOGIC_NOTE: Record<string, string> = {
   spiderman3: "Akhir trilogi Tobey. Jembatan emas tipis di titik No Way Home menandai penyeberangannya ke MCU.",
   yfnspidey:
     "Branch Friendly Neighborhood bercabang dari era Homecoming dan mengalir terbuka ke kanan sebagai semesta animasi mandiri dengan mentor Norman Osborn.",
-  dpw: "Jembatan emas tipis dari branch Fox turun ke titik ini untuk menandai penyeberangan resmi Wade dan Wolverine ke semesta utama tanpa melebur kedua timeline menjadi satu.",
+  dpw: "Poster ini di ujung kanan branch Fox karena ceritanya berlatar Bumi-10005, TVA, dan The Void. Jembatan emas menandai penyeberangan Wade ke semesta utama tanpa melebur kedua semesta.",
   doomsday:
     "Dua jembatan incursion berwarna emas menghubungkan branch Fox di atas dan Fantastic Four di bawah tepat ke titik ini: pertemuan tiga Bumi yang menjadi panggung Avengers: Doomsday.",
 };
