@@ -999,9 +999,9 @@ export function App() {
                             }))
                           }
                           items={[
-                            { id: "all", label: "Semua judul", badge: "84" },
-                            { id: "core-supporting", label: "Inti + pendukung", badge: "73" },
-                            { id: "core", label: "Jalur inti saja", badge: "45" },
+                            { id: "all", label: "Semua judul", badge: String(NODES.length) },
+                            { id: "core-supporting", label: "Inti + pendukung", badge: String(NODES.filter((n) => priorityOf(n.id) !== "optional").length) },
+                            { id: "core", label: "Jalur inti saja", badge: String(NODES.filter((n) => priorityOf(n.id) === "core").length) },
                           ]}
                         />
                       </div>

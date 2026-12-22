@@ -9,6 +9,7 @@ import char_bob from "./char-bob.webp";
 import char_bucky from "./char-bucky.webp";
 import char_carol from "./char-carol.webp";
 import char_clint from "./char-clint.webp";
+import char_dani from "./char-dani";
 import char_deadpool from "./char-deadpool.webp";
 import char_doom from "./char-doom.webp";
 import char_franklin from "./char-franklin.webp";
@@ -27,6 +28,7 @@ import char_ikaris from "./char-ikaris.webp";
 import char_jack from "./char-jack.webp";
 import char_jane from "./char-jane.webp";
 import char_jean from "./char-jean.webp";
+import char_jeanfox from "./char-jeanfox";
 import char_jen from "./char-jen.webp";
 import char_joaquin from "./char-joaquin.webp";
 import char_johnny from "./char-johnny.webp";
@@ -79,6 +81,7 @@ import char_wenwu from "./char-wenwu.webp";
 import char_wolverine from "./char-wolverine.webp";
 import char_xavier from "./char-xavier.webp";
 import char_yelena from "./char-yelena.webp";
+import poster_apocalypse from "./poster-apocalypse";
 import poster_agatha from "./poster-agatha.webp";
 import poster_antman1 from "./poster-antman1.webp";
 import poster_antwasp from "./poster-antwasp.webp";
@@ -93,6 +96,7 @@ import poster_cap1 from "./poster-cap1.webp";
 import poster_cap2 from "./poster-cap2.webp";
 import poster_captainmarvel from "./poster-captainmarvel.webp";
 import poster_civilwar from "./poster-civilwar.webp";
+import poster_darkphoenix from "./poster-darkphoenix";
 import poster_deadpool1 from "./poster-deadpool1.webp";
 import poster_deadpool2 from "./poster-deadpool2.webp";
 import poster_dofp from "./poster-dofp.webp";
@@ -104,6 +108,7 @@ import poster_eternals from "./poster-eternals.webp";
 import poster_eyeswakanda from "./poster-eyeswakanda.webp";
 import poster_falcon from "./poster-falcon.webp";
 import poster_farfromhome from "./poster-farfromhome.webp";
+import poster_firstclass from "./poster-firstclass";
 import poster_ff from "./poster-ff.webp";
 import poster_gotg1 from "./poster-gotg1.webp";
 import poster_gotg2 from "./poster-gotg2.webp";
@@ -123,7 +128,9 @@ import poster_loki from "./poster-loki.webp";
 import poster_marvels from "./poster-marvels.webp";
 import poster_moonknight from "./poster-moonknight.webp";
 import poster_msmarvel from "./poster-msmarvel.webp";
+import poster_newmutants from "./poster-newmutants";
 import poster_nowayhome from "./poster-nowayhome.webp";
+import poster_origins from "./poster-origins";
 import poster_punisherkill from "./poster-punisherkill.webp";
 import poster_quantumania from "./poster-quantumania.webp";
 import poster_ragnarok from "./poster-ragnarok.webp";
@@ -135,6 +142,7 @@ import poster_shangchi from "./poster-shangchi.webp";
 import poster_shehulk from "./poster-shehulk.webp";
 import poster_strange1 from "./poster-strange1.webp";
 import poster_strange2 from "./poster-strange2.webp";
+import poster_thewolverine from "./poster-thewolverine";
 import poster_thor1 from "./poster-thor1.webp";
 import poster_thor2 from "./poster-thor2.webp";
 import poster_thor4 from "./poster-thor4.webp";
@@ -192,6 +200,7 @@ export const IMG: Record<string, string> = {
   "char-bucky": char_bucky,
   "char-carol": char_carol,
   "char-clint": char_clint,
+  "char-dani": char_dani,
   "char-deadpool": char_deadpool,
   "char-doom": char_doom,
   "char-franklin": char_franklin,
@@ -210,6 +219,7 @@ export const IMG: Record<string, string> = {
   "char-jack": char_jack,
   "char-jane": char_jane,
   "char-jean": char_jean,
+  "char-jeanfox": char_jeanfox,
   "char-jen": char_jen,
   "char-joaquin": char_joaquin,
   "char-johnny": char_johnny,
@@ -262,6 +272,7 @@ export const IMG: Record<string, string> = {
   "char-wolverine": char_wolverine,
   "char-xavier": char_xavier,
   "char-yelena": char_yelena,
+  "poster-apocalypse": poster_apocalypse,
   "poster-agatha": poster_agatha,
   "poster-antman1": poster_antman1,
   "poster-antwasp": poster_antwasp,
@@ -276,6 +287,7 @@ export const IMG: Record<string, string> = {
   "poster-cap2": poster_cap2,
   "poster-captainmarvel": poster_captainmarvel,
   "poster-civilwar": poster_civilwar,
+  "poster-darkphoenix": poster_darkphoenix,
   "poster-deadpool1": poster_deadpool1,
   "poster-deadpool2": poster_deadpool2,
   "poster-dofp": poster_dofp,
@@ -287,6 +299,7 @@ export const IMG: Record<string, string> = {
   "poster-eyeswakanda": poster_eyeswakanda,
   "poster-falcon": poster_falcon,
   "poster-farfromhome": poster_farfromhome,
+  "poster-firstclass": poster_firstclass,
   "poster-ff": poster_ff,
   "poster-gotg1": poster_gotg1,
   "poster-gotg2": poster_gotg2,
@@ -306,7 +319,9 @@ export const IMG: Record<string, string> = {
   "poster-marvels": poster_marvels,
   "poster-moonknight": poster_moonknight,
   "poster-msmarvel": poster_msmarvel,
+  "poster-newmutants": poster_newmutants,
   "poster-nowayhome": poster_nowayhome,
+  "poster-origins": poster_origins,
   "poster-punisherkill": poster_punisherkill,
   "poster-quantumania": poster_quantumania,
   "poster-ragnarok": poster_ragnarok,
@@ -318,6 +333,7 @@ export const IMG: Record<string, string> = {
   "poster-shehulk": poster_shehulk,
   "poster-strange1": poster_strange1,
   "poster-strange2": poster_strange2,
+  "poster-thewolverine": poster_thewolverine,
   "poster-thor1": poster_thor1,
   "poster-thor2": poster_thor2,
   "poster-thor4": poster_thor4,

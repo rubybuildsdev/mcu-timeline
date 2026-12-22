@@ -43,6 +43,12 @@ function badgeLabel(node: { id: string; kind: string }, threadName: string): str
 
 const LOGIC_NOTE: Record<string, string> = {
   loki: "Cabang Di Luar Waktu berangkat dari titik The Avengers (2012), saat Loki kabur membawa Tesseract akibat Time Heist di Endgame. Dari posternya, untaian hijau zamrud-emas merentang lewat koridor luar untuk menjaga semua cabang timeline tetap hidup tanpa dipangkas TVA.",
+  firstclass: "Pangkal live-action branch Fox: Xavier dan Magneto muda berpisah, lalu cabang mutan mengalir ke kanan sebagai semesta terpisah.",
+  origins: "Di branch Fox sebelum X-Men (2000): Logan mendapat adamantium dan kehilangan ingatannya.",
+  thewolverine: "Di branch Fox setelah The Last Stand: Logan di Jepang sebelum timeline lama diubah lewat Days of Future Past.",
+  apocalypse: "Di branch Fox setelah reset Days of Future Past: X-Men muda melawan mutan pertama di timeline baru.",
+  darkphoenix: "Di branch Fox setelah Apocalypse: Jean menyerap Phoenix Force dan saga utama X-Men Fox berakhir.",
+  newmutants: "Di branch Fox era Wade: lima remaja mutan melawan Essex Corporation sebelum masa depan kelam Logan.",
   x2: "Branch Fox mengalir terbuka ke kanan sebagai semesta terpisah dari Sacred Timeline.",
   x3: "Timeline Fox lama sebelum diubah lewat Days of Future Past.",
   dofp: "Titik reset timeline Fox. Branch-nya menyentuh red line incursion di bagian atas karena penyimpangannya besar dari Sacred Timeline.",

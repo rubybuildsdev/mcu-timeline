@@ -130,14 +130,20 @@ export const ERA_MARKERS: { label: string; x: number }[] = [
 ];
 
 const BRANCH_DOT: Record<string, [number, number]> = {
-  xmen97: [-156, 19],
-  xmen2000: [-138, 20.2],
-  x2: [-126, 20.6],
-  x3: [-114, 20.6],
-  dofp: [-102, 20.6],
-  deadpool1: [-90, 20.6],
-  deadpool2: [-78, 20.6],
-  logan: [-66, 20.6],
+  xmen97: [-184, 19],
+  firstclass: [-174.5, 20.2],
+  origins: [-165, 20.6],
+  xmen2000: [-155.5, 20.6],
+  x2: [-146, 20.6],
+  x3: [-136.5, 20.6],
+  thewolverine: [-127, 20.6],
+  dofp: [-117.5, 20.6],
+  apocalypse: [-108, 20.6],
+  darkphoenix: [-98.5, 20.6],
+  deadpool1: [-89, 20.6],
+  deadpool2: [-79.5, 20.6],
+  newmutants: [-70, 20.6],
+  logan: [-60.5, 20.6],
   spiderman1: [mainX("nowayhome") - 12, 14.5],
   spiderman2: [mainX("nowayhome"), 14.5],
   spiderman3: [mainX("nowayhome") + 12, 14.5],
@@ -201,6 +207,8 @@ const SHORT_LABEL: Record<string, string> = {
   falcon: "Falcon",
   blackwidow: "Black Widow",
   nowayhome: "No Way Home",
+  firstclass: "First Class",
+  origins: "Origins: Wolverine",
   xmen2000: "X-Men (2000)",
   shangchi: "Shang-Chi",
   eternals: "Eternals",
@@ -214,9 +222,13 @@ const SHORT_LABEL: Record<string, string> = {
   marvels: "The Marvels",
   x2: "X2",
   x3: "The Last Stand",
+  thewolverine: "The Wolverine",
   dofp: "Days of Future Past",
+  apocalypse: "Apocalypse",
+  darkphoenix: "Dark Phoenix",
   deadpool1: "Deadpool",
   deadpool2: "Deadpool 2",
+  newmutants: "New Mutants",
   logan: "Logan",
   dpw: "Deadpool & Wolverine",
   agatha: "Agatha",
@@ -1508,8 +1520,8 @@ export const Scene3D = memo(function Scene3D({
     const endgameX = mainX("endgame");
 
     const foxCurve = curveOf([
-      [-198, 12], [-178, 16.5], [-156, 19], [-138, 20.2], [-120, 20.6],
-      [-102, 20.6], [-64, 20.3], [-16, 20.0], [36, 19.9], [92, 19.8],
+      [-228, 12], [-206, 16.5], [-184, 19], [-174.5, 20.2], [-146, 20.6],
+      [-117.5, 20.6], [-60.5, 20.3], [-16, 20.0], [36, 19.9], [92, 19.8],
       [doomsdayX, 19.8], [doomsdayX + 26, 20.1],
     ]);
     addEnergyStream(foxCurve, 0.6, FOX_PALETTE, {
@@ -1666,7 +1678,7 @@ export const Scene3D = memo(function Scene3D({
       target.add(sprite);
     };
     addStrandLabel("SACRED TIMELINE · KRONOLOGIS 1943–2028", "#ddd6fe", -182, 4.1, 0.58, 1.6);
-    addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -129, 34.5, 0.66);
+    addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -122, 34.5, 0.66);
     addStrandLabel("BRANCH FANTASTIC FOUR · BUMI-828", "#ddd6fe", 126, -31.5, 0.62);
     addStrandLabel("SPIDER-MAN TOBEY · ANDREW", "#ddd6fe", spideyX, -17.8, 0.5);
     addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#6ee7b7", endgameX + 6.1, 15.2, 0.5, 0.6, 0.9);
@@ -1723,17 +1735,17 @@ export const Scene3D = memo(function Scene3D({
     }
 
     addEnergyStream(
-      curveOf([[-120, 20.6], [-110, 23.6], [-98, 25.6], [-86, 26.2]]),
+      curveOf([[-136.5, 20.6], [-130, 23.6], [-122, 25.6], [-114, 26.2]]),
       0.3, STREAM_PALETTE,
       { particles: 3, tendrils: 0, filaments: 1, intensity: 0.42, noTaperStart: true },
     );
-    addStrandLabel("CABANG LAMA MEMUDAR · RESET DOFP", "#ddd6fe", -112, 28.8, 0.42, -0.6, 0.6);
+    addStrandLabel("CABANG LAMA MEMUDAR · RESET DOFP", "#ddd6fe", -126, 28.8, 0.42, -0.6, 0.6);
     addEnergyStream(
-      curveOf([[-102, 20.6], [-96, 23.9], [-89, 24.3], [-82, 20.5]]),
+      curveOf([[-89, 20.6], [-86, 23.9], [-82, 24.3], [-78, 20.5]]),
       0.28, STREAM_PALETTE,
       { particles: 3, tendrils: 0, filaments: 1, intensity: 0.68 },
     );
-    addStrandLabel("WADE MENGUBAH MASA LALU", "#ddd6fe", -88, 27.2, 0.42, -0.6, 0.6);
+    addStrandLabel("WADE MENGUBAH MASA LALU", "#ddd6fe", -83, 27.2, 0.42, -0.6, 0.6);
     const whatifDot = dotPosition("whatif");
     for (const [ex, ey] of [[whatifDot.x - 3, 20.5], [whatifDot.x + 4, 21.6], [whatifDot.x + 11, 20.8]] as const) {
       addEnergyStream(
@@ -1887,7 +1899,7 @@ export const Scene3D = memo(function Scene3D({
       const h = w * 1.5;
       const posterY = 0;
       const side = nodeSide(node.id);
-      const isFox = ["xmen2000", "x2", "x3", "dofp", "deadpool1", "deadpool2", "logan", "spiderman1", "spiderman2", "spiderman3", "xmen97", "yfnspidey", "zombies"].includes(node.id);
+      const isFox = ["firstclass", "origins", "xmen2000", "x2", "x3", "thewolverine", "dofp", "apocalypse", "darkphoenix", "deadpool1", "deadpool2", "newmutants", "logan", "spiderman1", "spiderman2", "spiderman3", "xmen97", "yfnspidey", "zombies"].includes(node.id);
       const isOutside = isOutsideTime(node.id);
       const accent =
         node.kind === "anchor" ? "#8fbc9f" : node.kind === "doomsday" ? "#e0e7ff" : "#b3bdf0";
