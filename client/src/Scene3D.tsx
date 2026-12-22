@@ -121,7 +121,7 @@ const SLOT_X = (() => {
 })();
 export const mainX = (id: string) => SLOT_X.get(id) ?? 0;
 
-export const RED_LINE_Y = 21;
+export const RED_LINE_Y = 46;
 export const ERA_MARKERS: { label: string; x: number }[] = [
   { label: "ERA 1940-AN", x: yearToX(1944) },
   { label: "1995", x: yearToX(1995) },
@@ -129,14 +129,12 @@ export const ERA_MARKERS: { label: string; x: number }[] = [
   { label: "ERA 2020-AN", x: yearToX(2020) },
 ];
 
-const TOP_TV_ORDER = ["xmentas", "legion", "gifted", "xmenevolution", "wolverinexmen", "animewolverine", "animexmen", "avengersemh", "avengersassemble", "modok", "hitmonkey"];
-const TOP_LEGACY_ORDER = ["howardduck", "punisher1989", "generationx", "blade1", "blade2", "blade3", "daredevil2003", "elektra2005", "hulk2003", "punisher2004", "punisherwarzone", "manthing", "ff2005", "ff2007", "ff2015", "ghostrider1", "ghostrider2"];
+const TOP_ORDER = ["howardduck", "punisher1989", "generationx", "blade1", "blade2", "daredevil2003", "hulk2003", "punisher2004", "blade3", "elektra2005", "manthing", "ff2005", "ghostrider1", "ff2007", "punisherwarzone", "ghostrider2", "ff2015", "legion", "gifted"];
 const SONY_ORDER = ["venom1", "intospiderverse", "venom2", "morbius", "acrossspiderverse", "madameweb", "venom3", "kraven", "spidernoir"];
 const rowDots = (ids: string[], startX: number, y: number): Record<string, [number, number]> =>
   Object.fromEntries(ids.map((id, i) => [id, [startX + i * 7, y] as [number, number]]));
 
 const BRANCH_DOT: Record<string, [number, number]> = {
-  xmen97: [-184, 19],
   firstclass: [-174.5, 20.2],
   origins: [-165, 20.6],
   xmen2000: [-155.5, 20.6],
@@ -153,15 +151,12 @@ const BRANCH_DOT: Record<string, [number, number]> = {
   spiderman1: [mainX("nowayhome") - 12, 14.5],
   spiderman2: [mainX("nowayhome"), 14.5],
   spiderman3: [mainX("nowayhome") + 12, 14.5],
-  yfnspidey: [mainX("homecoming"), -14],
-  zombies: [mainX("infinitywar"), -17.5],
   ff: [126, -20.6],
   helstrom: [yearToX(2020), -13.5],
   tasm1: [mainX("nowayhome") - 7, -13.5],
   tasm2: [mainX("nowayhome") + 7, -13.5],
   oneshots: [mainX("avengers1") + 3, -13.5],
-  ...rowDots(TOP_TV_ORDER, -182, 34),
-  ...rowDots(TOP_LEGACY_ORDER, -84, 34),
+  ...rowDots(TOP_ORDER, -182, 34),
   ...rowDots(SONY_ORDER, 49, -34),
 };
 
@@ -188,7 +183,7 @@ export function nodeSide(id: string): 1 | -1 {
   const concurrent = CONCURRENT_PLACE[id];
   if (concurrent) return concurrent.side;
   if (isOutsideTime(id)) return 1;
-  if (["ff", "yfnspidey", "zombies", "helstrom", "tasm1", "tasm2", "oneshots", ...SONY_ORDER].includes(id)) return -1;
+  if (["ff", "helstrom", "tasm1", "tasm2", "oneshots", ...SONY_ORDER].includes(id)) return -1;
   if (id === "doomsday") return 1;
   if (id in BRANCH_DOT) return 1;
   return MAIN_ORDER.indexOf(id) % 2 === 0 ? 1 : -1;
@@ -1660,8 +1655,7 @@ export const Scene3D = memo(function Scene3D({
     );
 
 
-    addEnergyStream(curveOf([[-196, 30], [-188, 33], [-182, 34], [-147, 34], [-112, 34], [-98, 33.2]]), 0.34, STREAM_PALETTE, { particles: 8, tendrils: 2, filaments: 2, intensity: 0.62 });
-    addEnergyStream(curveOf([[-98, 33.2], [-90, 33.8], [-84, 34], [-28, 34], [28, 34], [42, 33.2]]), 0.34, STREAM_PALETTE, { particles: 10, tendrils: 2, filaments: 2, intensity: 0.62 });
+    addEnergyStream(curveOf([[-196, 30], [-188, 33], [-182, 34], [-119, 34], [-56, 34], [-42, 33.2]]), 0.34, STREAM_PALETTE, { particles: 10, tendrils: 2, filaments: 2, intensity: 0.62 });
     addEnergyStream(curveOf([[35, -33.2], [42, -33.8], [49, -34], [77, -34], [105, -34], [119, -33.2]]), 0.34, STREAM_PALETTE, { particles: 8, tendrils: 2, filaments: 2, intensity: 0.62 });
     addEnergyStream(curveOf([[mainX("avengers1") - 6, -12.8], [mainX("avengers1") - 1, -13.3], [mainX("avengers1") + 3, -13.5], [mainX("avengers1") + 10, -13.7]]), 0.3, STREAM_PALETTE, { particles: 4, tendrils: 2, filaments: 2, intensity: 0.56 });
 
@@ -1739,9 +1733,8 @@ export const Scene3D = memo(function Scene3D({
     addStrandLabel("BRANCH FOX · SEMESTA X-MEN & WADE", "#ddd6fe", -122, 34.5, 0.66);
     addStrandLabel("BRANCH FANTASTIC FOUR · BUMI-828", "#ddd6fe", 126, -31.5, 0.62);
     addStrandLabel("SPIDER-MAN TOBEY · ANDREW", "#ddd6fe", spideyX, -17.8, 0.5);
-    addStrandLabel("TV & ANIMASI MARVEL · SEMESTA LAIN", "#ddd6fe", -147, 47.6, 0.58);
-    addStrandLabel("LEGACY MARVEL · PRA-MCU", "#ddd6fe", -28, 47.6, 0.58);
-    addStrandLabel("SONY · SSU & SPIDER-VERSE", "#ddd6fe", 77, -47.6, 0.58);
+    addStrandLabel("LEGACY MARVEL · FILM & TV PRA-MCU", "#ddd6fe", -119, 47.6, 0.58);
+    addStrandLabel("SONY · SEMESTA SPIDER-MAN", "#ddd6fe", 77, -47.6, 0.58);
     addStrandLabel("ONE-SHOTS · SISIPAN MCU", "#93c5fd", mainX("avengers1") + 3, -24.8, 0.46);
     addStrandLabel("DI LUAR WAKTU · LOKI & WHAT IF...?", "#6ee7b7", endgameX + 6.1, 15.2, 0.5, 0.6, 0.9);
     addStrandLabel("JEMBATAN INCURSION · DOOMSDAY", "#fde68a", doomsdayX - 5, 11.4, 0.44, 0.6, 0.88);
@@ -1776,7 +1769,7 @@ export const Scene3D = memo(function Scene3D({
 
     for (const era of ERA_MARKERS) {
       const geo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(era.x, -RED_LINE_Y, -1.3),
+        new THREE.Vector3(era.x, -21, -1.3),
         new THREE.Vector3(era.x, -1.6, -1.3),
       ]);
       const tick = new THREE.Line(
@@ -1793,7 +1786,7 @@ export const Scene3D = memo(function Scene3D({
       tick.computeLineDistances();
       tick.renderOrder = 1;
       timelineDecor.add(tick);
-      addStrandLabel(era.label, "#c4b5fd", era.x, -RED_LINE_Y - 3.6, 0.5, -0.6, 0.55);
+      addStrandLabel(era.label, "#c4b5fd", era.x, -24.6, 0.5, -0.6, 0.55);
     }
 
     addEnergyStream(
@@ -1847,8 +1840,6 @@ export const Scene3D = memo(function Scene3D({
     };
     const foxDot = dotPosition("dofp");
     const raimiDot = dotPosition("spiderman2");
-    const zombiesDot = dotPosition("zombies");
-    const yfnDot = dotPosition("yfnspidey");
     const ffDot = dotPosition("ff");
     const helstromDot = dotPosition("helstrom");
     const blipCorridorX = (mainX("infinitywar") + endgameX) * 0.5;
@@ -1863,8 +1854,6 @@ export const Scene3D = memo(function Scene3D({
     gripStrand([[grip.x + 12, 16.4], [raimiDot.x - 3, 15.8], [raimiDot.x + 10, 15.2]], 1.0);
     gripStrand([[grip.x + 26, 22.6], [doomsdayX + 18, 22.2], [doomsdayX + 24, 2], [doomsdayX + 18, -19.8], [ffDot.x + 14, -20.5]], 1.35, -2.25);
     gripStrand([[grip.x - 2.5, 13.4], [blipCorridorX, 12.2], [blipCorridorX, 0], [blipCorridorX, -21.8]], -0.45, -2.2);
-    lowerCorridorBranch([[zombiesDot.x + 6, -21.2], [zombiesDot.x, zombiesDot.y]]);
-    lowerCorridorBranch([[yfnDot.x + 10, -21.5], [yfnDot.x, yfnDot.y]]);
     lowerCorridorBranch([[helstromDot.x + 3, -18.8], [helstromDot.x, helstromDot.y]]);
     lowerCorridorBranch([[raimiDot.x - 6, -21.4], [raimiDot.x + 6, -14.1]]);
     const gripGlowMat = new THREE.SpriteMaterial({
@@ -1961,7 +1950,7 @@ export const Scene3D = memo(function Scene3D({
       const h = w * 1.5;
       const posterY = 0;
       const side = nodeSide(node.id);
-      const isFox = ["firstclass", "origins", "xmen2000", "x2", "x3", "thewolverine", "dofp", "apocalypse", "darkphoenix", "deadpool1", "deadpool2", "newmutants", "logan", "spiderman1", "spiderman2", "spiderman3", "xmen97", "yfnspidey", "zombies", "tasm1", "tasm2", ...TOP_TV_ORDER, ...TOP_LEGACY_ORDER, ...SONY_ORDER].includes(node.id);
+      const isFox = ["firstclass", "origins", "xmen2000", "x2", "x3", "thewolverine", "dofp", "apocalypse", "darkphoenix", "deadpool1", "deadpool2", "newmutants", "logan", "spiderman1", "spiderman2", "spiderman3", "tasm1", "tasm2", ...TOP_ORDER, ...SONY_ORDER].includes(node.id);
       const isOutside = isOutsideTime(node.id);
       const accent =
         node.kind === "anchor" ? "#8fbc9f" : node.kind === "doomsday" ? "#e0e7ff" : "#b3bdf0";
