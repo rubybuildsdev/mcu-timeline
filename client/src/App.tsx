@@ -9,6 +9,8 @@ import {
   ChevronUp,
   Coffee,
   Compass,
+  Download,
+  Upload,
   Eye,
   EyeOff,
   Film,
@@ -554,6 +556,57 @@ export function App() {
     showToast("Semua progress dan filter direset.");
   };
 
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExportProgress = () => {
+    if (watched.size === 0) {
+      showToast("Belum ada progress untuk diekspor.");
+      return;
+    }
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      watchedIds: Array.from(watched).sort(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mcu-progress-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setOpenDropdown(null);
+    showToast(`Progress diekspor: ${watched.size} judul.`);
+  };
+
+  const handleImportProgress = async (file: File) => {
+    try {
+      const data = JSON.parse(await file.text()) as { version?: unknown; watchedIds?: unknown };
+      if (data.version !== 1 || !Array.isArray(data.watchedIds)) {
+        showToast("File backup tidak valid, progress tidak diubah.");
+        return;
+      }
+      const validIds = new Set(NODES.map((n) => n.id));
+      const imported = data.watchedIds.filter(
+        (id): id is string => typeof id === "string" && validIds.has(id),
+      );
+      const ignored = data.watchedIds.length - imported.length;
+      if (imported.length === 0) {
+        showToast("Tidak ada judul valid di file backup, progress tidak diubah.");
+        return;
+      }
+      setWatched((prev) => new Set([...prev, ...imported]));
+      setOpenDropdown(null);
+      showToast(
+        ignored > 0
+          ? `${imported.length} judul dimuat (${ignored} diabaikan).`
+          : `${imported.length} judul dimuat dari backup.`,
+      );
+    } catch {
+      showToast("File backup tidak bisa dibaca, progress tidak diubah.");
+    }
+  };
+
   const selected = selectedId ? nodeById(selectedId) : undefined;
 
   const handleShare = async () => {
@@ -898,6 +951,39 @@ export function App() {
                   />
 
                   <div className="mx-2 my-1.5 border-t border-white/[0.08]" aria-hidden="true" />
+
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleExportProgress}
+                      className={dropdownItemClass}
+                    >
+                      <Download size={14} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                      Export Progress
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => importInputRef.current?.click()}
+                      className={dropdownItemClass}
+                    >
+                      <Upload size={14} className="shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                      Import Progress
+                    </button>
+                    <input
+                      ref={importInputRef}
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      aria-label="Pilih file backup progress"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) void handleImportProgress(file);
+                      }}
+                    />
+                  </div>
 
                   {!confirmReset ? (
                     <button
